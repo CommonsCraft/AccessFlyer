@@ -1,0 +1,10 @@
+Dev/node_modules/
+Dev/dist/
+Dev/docs/tests/
+Builds/
+Releases/
+__pycache__/
+.ruff_cache/
+*.pyc
+.DS_Store
+Thumbs.db

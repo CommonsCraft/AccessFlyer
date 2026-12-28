@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="AccessFlyer icon">
+  <rect width="128" height="128" rx="20" fill="#1d4ed8" />
+  <rect x="24" y="18" width="80" height="92" rx="8" fill="#ffffff" />
+  <rect x="36" y="32" width="56" height="10" rx="3" fill="#1d4ed8" />
+  <rect x="36" y="50" width="46" height="6" rx="2" fill="#334155" />
+  <rect x="36" y="62" width="38" height="6" rx="2" fill="#64748b" />
+  <rect x="36" y="76" width="22" height="22" rx="2" fill="#0f172a" />
+  <rect x="40" y="80" width="14" height="14" fill="#ffffff" />
+  <rect x="43" y="83" width="8" height="8" fill="#0f172a" />
+  <rect x="66" y="78" width="26" height="6" rx="2" fill="#1d4ed8" />
+  <rect x="66" y="89" width="20" height="6" rx="2" fill="#475569" />
+</svg>

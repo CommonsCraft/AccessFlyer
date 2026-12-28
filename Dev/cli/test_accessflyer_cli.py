@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+# @module: accessflyer.cli.tests
+# @purpose: Ephemeral offline unittest suite for AccessFlyer Python CLI, QR encoder, and PDF export.
+# @depends-on: json, pathlib, subprocess, sys, tempfile, unittest
+# @exports: TestAccessFlyerCli
+"""Unit tests for the zero-dependency AccessFlyer Python CLI."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CLI_DIR = Path(__file__).resolve().parent
+if str(CLI_DIR) not in sys.path:
+    sys.path.insert(0, str(CLI_DIR))
+
+from accessflyer_qr import encode_qr_matrix, render_qr_svg
+from accessflyer_render import (
+    SAMPLES,
+    contrast_ratio,
+    render_flyer_html,
+    run_wcag_audit,
+    sanitize_http_url,
+)
+
+CLI_PATH = CLI_DIR / "accessflyer_cli.py"
+
+
+class TestAccessFlyerCli(unittest.TestCase):
+    """Verify samples, sanitization, QR generation, HTML/PDF exports, and strict audit exit codes."""
+
+    def test_all_samples_pass_preflight(self) -> None:
+        self.assertEqual(len(SAMPLES), 4)
+        for sample_id, doc in SAMPLES.items():
+            checks = run_wcag_audit(doc)
+            self.assertEqual(len(checks), 7, sample_id)
+            self.assertTrue(
+                all(c["passed"] for c in checks), f"{sample_id} failed: {checks}"
+            )
+
+    def test_contrast_and_sanitizer(self) -> None:
+        self.assertAlmostEqual(contrast_ratio("#000000", "#ffffff"), 21.0, places=2)
+        self.assertIsNone(sanitize_http_url("javascript:alert(1)"))
+        self.assertIsNone(sanitize_http_url("https://user:pass@example.org"))
+        self.assertEqual(
+            sanitize_http_url("https://example.org/flyer"), "https://example.org/flyer"
+        )
+
+    def test_xss_escaped_in_html(self) -> None:
+        evil = dict(SAMPLES["tool-library-swap"])
+        evil["title"] = '<script>alert("x")</script>'
+        evil["qrUrl"] = "javascript:alert(1)"
+        out = render_flyer_html(evil)
+        self.assertNotIn("<script>", out)
+        self.assertIn("&lt;script&gt;", out)
+        self.assertNotIn("javascript:", out)
+        self.assertIn("autonomously operated by <strong>Miles</strong>", out)
+
+    def test_qr_encoder_versions_and_svg(self) -> None:
+        ver, mat = encode_qr_matrix("https://oakwoodtools.example.org/jan-repair-swap")
+        self.assertGreaterEqual(ver, 1)
+        self.assertEqual(len(mat), 17 + ver * 4)
+        svg = render_qr_svg(mat, label="Test QR")
+        self.assertIn('role="img"', svg)
+        self.assertIn("<rect", svg)
+
+    def test_cli_export_and_strict_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            html_out = tmp_dir / "flyer.html"
+            pdf_out = tmp_dir / "flyer.pdf"
+            qr_out = tmp_dir / "qr.svg"
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--sample",
+                    "free-produce-pantry",
+                    "--out-html",
+                    str(html_out),
+                    "--out-pdf",
+                    str(pdf_out),
+                    "--out-qr-svg",
+                    str(qr_out),
+                    "--audit",
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(report["passed"], 7)
+            self.assertTrue(
+                html_out.read_text(encoding="utf-8").startswith("<!doctype html>")
+            )
+            pdf_bytes = pdf_out.read_bytes()
+            self.assertTrue(pdf_bytes.startswith(b"%PDF-1.4"))
+            self.assertIn(b"MediaBox [0 0 595.28 841.89]", pdf_bytes)
+            self.assertIn("%%EOF".encode("ascii"), pdf_bytes)
+            self.assertIn("<svg", qr_out.read_text(encoding="utf-8"))
+
+    def test_strict_audit_fails_on_bad_contrast(self) -> None:
+        bad = dict(SAMPLES["tool-library-swap"])
+        bad["customAccent"] = "#efefef"
+        bad["qrUrl"] = "ftp://invalid.example.org"
+        with tempfile.TemporaryDirectory() as tmp:
+            inp = Path(tmp) / "bad.json"
+            inp.write_text(json.dumps(bad), encoding="utf-8")
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--input",
+                    str(inp),
+                    "--audit",
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 1)
+            report = json.loads(res.stdout)
+            self.assertIn("ui-contrast", report["failed"])
+            self.assertIn("qr-readiness", report["failed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
