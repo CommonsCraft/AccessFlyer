@@ -1,5 +1,5 @@
 // @module: accessflyer.tests.e2e.browserQa
-// @purpose: Visible Chrome Stage 2 E2E QA against built AccessFlyer v0.1.0 bundle on 127.0.0.1.
+// @purpose: Visible Chrome Stage 2 E2E QA against built AccessFlyer v0.2.0 bundle on 127.0.0.1.
 // @depends-on: playwright-core, node:fs, node:http, node:path
 // @exports: none
 
@@ -128,6 +128,31 @@ async function main() {
     await page.click("#btn-load-sample");
     await page.waitForTimeout(80);
 
+    await page.selectOption("#select-layout", "half-sheet-2up");
+    await page.waitForTimeout(80);
+    const halfBanner = await page.locator(".pv-cut-banner").count();
+    if (halfBanner !== 1) {
+      throw new Error("Expected half-sheet 2-up cut banner in live preview.");
+    }
+    await page.selectOption("#select-layout", "tear-off-tabs");
+    await page.waitForTimeout(80);
+    const tabCount = await page.locator(".pv-tearoff-tab").count();
+    if (tabCount !== 6) {
+      throw new Error(`Expected 6 tear-off tabs in preview, got ${tabCount}`);
+    }
+    await page.fill("#input-qr-fg", "#aaaaaa");
+    await page.waitForTimeout(100);
+    if ((await page.locator("#wcag-list .wcag-fail").count()) < 1) {
+      throw new Error("Expected low-contrast QR foreground #aaaaaa to fail WCAG check.");
+    }
+    await page.fill("#input-qr-fg", "#1e3a8a");
+    await page.waitForTimeout(100);
+    if ((await page.locator("#wcag-list .wcag-fail").count()) !== 0) {
+      throw new Error("Expected high-contrast QR foreground #1e3a8a to pass.");
+    }
+    await page.selectOption("#select-layout", "full-sheet");
+    await page.fill("#input-qr-fg", "#000000");
+
     await page.fill("#input-accent", "#e5e5e5");
     await page.waitForTimeout(100);
     if ((await page.locator("#wcag-list .wcag-fail").count()) < 1) {
@@ -225,7 +250,7 @@ async function main() {
     console.log(
       JSON.stringify({
         ok: true,
-        version: "0.1.0",
+        version: "0.2.0",
         wcagCount,
         pwaStatus,
         pdfBytes: pdfBuf.length,

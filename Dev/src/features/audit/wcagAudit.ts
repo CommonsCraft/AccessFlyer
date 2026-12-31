@@ -3,9 +3,14 @@
 // @depends-on: core/palette, core/sanitizer, core/types
 // @exports: runWcagAudit, countFlyerCharacters
 
-import { contrastRatio, isValidHexColor, resolveThemeColors } from "../../core/palette";
+import {
+  contrastRatio,
+  isValidHexColor,
+  resolveSafeQrForeground,
+  resolveThemeColors
+} from "../../core/palette";
 import { sanitizeHttpUrl } from "../../core/sanitizer";
-import { MARGIN_INCHES, type FlyerDocument, type WcagCheck } from "../../core/types";
+import { LAYOUT_LABELS, MARGIN_INCHES, type FlyerDocument, type WcagCheck } from "../../core/types";
 
 export function countFlyerCharacters(doc: FlyerDocument): number {
   let total =
@@ -56,10 +61,23 @@ export function runWcagAudit(doc: FlyerDocument): WcagCheck[] {
 
   const marginInches = MARGIN_INCHES[doc.marginPreset];
   const charCount = countFlyerCharacters(doc);
-  const layoutPassed = marginInches >= 0.5 && nonEmptyItems.length <= 12 && charCount <= 2800;
+  const maxItems =
+    doc.layoutPreset === "half-sheet-2up" ? 6 : doc.layoutPreset === "tear-off-tabs" ? 8 : 12;
+  const maxChars =
+    doc.layoutPreset === "half-sheet-2up"
+      ? 1400
+      : doc.layoutPreset === "tear-off-tabs"
+        ? 2000
+        : 2800;
+  const tabsValid =
+    doc.layoutPreset !== "tear-off-tabs" || (doc.tearOffCount >= 4 && doc.tearOffCount <= 8);
+  const layoutPassed =
+    marginInches >= 0.5 && nonEmptyItems.length <= maxItems && charCount <= maxChars && tabsValid;
 
   const safeQr = sanitizeHttpUrl(doc.qrUrl);
-  const qrPassed = safeQr !== null && accentOnSurface >= 4.5;
+  const qrFg = resolveSafeQrForeground(doc.qrForeground);
+  const qrFgOk = qrFg.valid && qrFg.contrast >= 7.0;
+  const qrPassed = safeQr !== null && accentOnSurface >= 4.5 && qrFgOk;
 
   return [
     {
@@ -115,20 +133,24 @@ export function runWcagAudit(doc: FlyerDocument): WcagCheck[] {
       criterion: "Print Safety",
       passed: layoutPassed,
       detail: layoutPassed
-        ? `${doc.paperSize === "letter" ? "US Letter" : "A4"}, ${marginInches.toFixed(2)} in margins, ${charCount} chars.`
-        : `Trim to <= 12 items and <= 2,800 chars to keep a single sheet (${nonEmptyItems.length} items, ${charCount} chars).`
+        ? `${LAYOUT_LABELS[doc.layoutPreset]}, ${doc.paperSize === "letter" ? "US Letter" : "A4"}, ${marginInches.toFixed(2)} in margins, ${charCount}/${maxChars} chars.`
+        : `Trim to <= ${maxItems} items and <= ${maxChars} chars for ${LAYOUT_LABELS[doc.layoutPreset]} (${nonEmptyItems.length} items, ${charCount} chars).`
     },
     {
       id: "qr-readiness",
-      label: "QR link and quiet zone",
+      label: "QR link, quiet zone & scan contrast",
       criterion: "2.4.4 / Quiet Zone",
       passed: qrPassed,
       detail:
         safeQr === null
           ? "Provide a valid https:// or http:// link for the accessible web flyer QR code."
-          : accentOnSurface >= 4.5
-            ? "Clear link label, 4-module quiet zone, and readable printed fallback URL."
-            : "Clear link label and 4-module quiet zone; fallback URL switched to dark ink because accent is under 4.5:1."
+          : !qrFg.valid
+            ? "QR foreground must be a 6-digit hex color like #000000 (export falls back to #000000)."
+            : qrFg.contrast < 7.0
+              ? `QR foreground contrast ${qrFg.contrast.toFixed(1)}:1 is under 7.0:1 scan min (export falls back to #000000).`
+              : accentOnSurface >= 4.5
+                ? `Clear link label, 4-module quiet zone, and QR contrast ${qrFg.contrast.toFixed(1)}:1 on white.`
+                : "Clear link label and 4-module quiet zone; fallback URL switched to dark ink because accent is under 4.5:1."
     }
   ];
 }

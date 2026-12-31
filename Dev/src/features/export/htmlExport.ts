@@ -3,7 +3,7 @@
 // @depends-on: core/palette, core/sanitizer, core/types, features/qr/qrEncoder
 // @exports: buildAccessibleHtmlFlyer
 
-import { contrastRatio, resolveThemeColors } from "../../core/palette";
+import { contrastRatio, resolveSafeQrForeground, resolveThemeColors } from "../../core/palette";
 import { escapeHtml, sanitizeHttpUrl, sanitizeImageDataUrl } from "../../core/sanitizer";
 import {
   ACCESSIBILITY_LABELS,
@@ -94,10 +94,21 @@ function renderQrBlock(doc: FlyerDocument, fg: string, bg: string): string {
 
 export function buildAccessibleHtmlFlyer(doc: FlyerDocument): string {
   const theme = resolveThemeColors(doc.themeId, doc.customAccent);
+  const qrFgHex = resolveSafeQrForeground(doc.qrForeground).hex;
   const accentText = contrastRatio(theme.accent, theme.surfaceBg) >= 4.5 ? theme.accent : theme.ink;
   const paper = PAPER_POINTS[doc.paperSize];
   const marginIn = MARGIN_INCHES[doc.marginPreset];
   const safeImg = sanitizeImageDataUrl(doc.heroImageDataUrl);
+  const tabCount = Math.max(4, Math.min(8, Math.round(doc.tearOffCount || 6)));
+  const tabLabel =
+    doc.tearOffText.trim() || `${doc.title.trim() || "Flyer"} | ${doc.footerContact.trim() || ""}`;
+  const tearOffHtml =
+    doc.layoutPreset === "tear-off-tabs"
+      ? `<section class="af-tearoffs" aria-label="Printable tear-off tabs" style="grid-template-columns:repeat(${tabCount},minmax(0,1fr))">${Array.from(
+          { length: tabCount },
+          () => `<div class="af-tearoff-tab">${escapeHtml(tabLabel)}</div>`
+        ).join("")}</section>`
+      : "";
   const org = doc.organization.trim()
     ? `<p class="af-eyebrow">${escapeHtml(doc.organization)}</p>`
     : "";
@@ -180,6 +191,8 @@ export function buildAccessibleHtmlFlyer(doc: FlyerDocument): string {
       .af-qr-copy h2 { margin: 0 0 0.25rem; border: 0; padding: 0; font-size: 1rem; }
       .af-qr-url { margin: 0; word-break: break-word; font-size: 0.9rem; }
       .af-qr-url a { color: var(--accent-text); font-weight: 600; }
+      .af-tearoffs { margin-top: 1rem; padding-top: 0.65rem; border-top: 2px dashed var(--border); display: grid; gap: 0.35rem; }
+      .af-tearoff-tab { border: 1px dashed var(--border); border-top: 3px solid var(--accent); padding: 0.45rem 0.35rem; font-size: 0.78rem; text-align: center; word-break: break-word; }
 
       .af-footer { margin-top: 1.15rem; padding-top: 0.75rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
       .af-contact { margin: 0 0 0.35rem; color: var(--ink); font-weight: 600; }
@@ -196,7 +209,7 @@ export function buildAccessibleHtmlFlyer(doc: FlyerDocument): string {
   <body>
     <a class="af-skip" href="#flyer-content">Skip to flyer content</a>
 
-    <div class="af-sheet">
+    <div class="af-sheet" data-layout="${doc.layoutPreset}">
       <header>
         ${org}
         <h1>${escapeHtml(doc.title || "Untitled Flyer")}</h1>
@@ -212,7 +225,8 @@ export function buildAccessibleHtmlFlyer(doc: FlyerDocument): string {
         </section>
 
         ${renderAccessSection(doc)}
-        ${renderQrBlock(doc, "#000000", "#ffffff")}
+        ${renderQrBlock(doc, qrFgHex, "#ffffff")}
+        ${tearOffHtml}
       </main>
 
       <footer class="af-footer">

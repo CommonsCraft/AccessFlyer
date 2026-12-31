@@ -75,5 +75,35 @@ describe("Accessible HTML and Print PDF exports", () => {
     tampered["heroImageDataUrl"] = "data:image/svg+xml;base64,PHN2Zz4=";
     const cleaned = parseFlyerJson(JSON.stringify(tampered));
     expect(cleaned.heroImageDataUrl).toBe("");
+    expect(cleaned.layoutPreset).toBe("full-sheet");
+    expect(cleaned.qrForeground).toBe("#000000");
+
+    delete tampered["layoutPreset"];
+    delete tampered["tearOffCount"];
+    delete tampered["qrForeground"];
+    const legacy = parseFlyerJson(JSON.stringify(tampered));
+    expect(legacy.layoutPreset).toBe("full-sheet");
+    expect(legacy.tearOffCount).toBe(6);
+    expect(legacy.qrForeground).toBe("#000000");
+  });
+
+  it("generates half-sheet 2-up and tear-off tab PDFs and HTML tear-off strips", async () => {
+    const half = cloneSample("tool-library-swap");
+    half.layoutPreset = "half-sheet-2up";
+    half.qrForeground = "#1e3a8a";
+    const halfBytes = await buildPrintPdfFlyer(half);
+    const halfPdf = await PDFDocument.load(halfBytes);
+    expect(halfPdf.getPageCount()).toBe(1);
+    expect(halfBytes.byteLength).toBeGreaterThan(2500);
+
+    const tear = cloneSample("corner-cafe-menu");
+    tear.layoutPreset = "tear-off-tabs";
+    tear.tearOffCount = 6;
+    const tearBytes = await buildPrintPdfFlyer(tear);
+    const tearPdf = await PDFDocument.load(tearBytes);
+    expect(tearPdf.getPageCount()).toBe(1);
+    const tearHtml = buildAccessibleHtmlFlyer(tear);
+    expect(tearHtml).toContain('data-layout="tear-off-tabs"');
+    expect(tearHtml).toContain("af-tearoff-tab");
   });
 });

@@ -130,6 +130,110 @@ class TestAccessFlyerCli(unittest.TestCase):
             self.assertIn("ui-contrast", report["failed"])
             self.assertIn("qr-readiness", report["failed"])
 
+    def test_layouts_qr_guard_and_batch_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            half_pdf = tmp_dir / "half.pdf"
+            tear_pdf = tmp_dir / "tear.pdf"
+            tear_html = tmp_dir / "tear.html"
+
+            r1 = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--sample",
+                    "tool-library-swap",
+                    "--layout",
+                    "half-sheet-2up",
+                    "--out-pdf",
+                    str(half_pdf),
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            self.assertIn(b"CUT HERE - HALF-SHEET", half_pdf.read_bytes())
+
+            r2 = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--sample",
+                    "corner-cafe-menu",
+                    "--layout",
+                    "tear-off-tabs",
+                    "--out-pdf",
+                    str(tear_pdf),
+                    "--out-html",
+                    str(tear_html),
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            self.assertIn(b"TEAR OFF BELOW", tear_pdf.read_bytes())
+            self.assertIn("af-tearoff-tab", tear_html.read_text(encoding="utf-8"))
+
+            low_qr = dict(SAMPLES["tool-library-swap"])
+            low_qr["qrForeground"] = "#aaaaaa"
+            bad_file = tmp_dir / "low_qr.json"
+            bad_file.write_text(json.dumps(low_qr), encoding="utf-8")
+            r3 = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--input",
+                    str(bad_file),
+                    "--audit",
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r3.returncode, 1)
+            self.assertIn("qr-readiness", json.loads(r3.stdout)["failed"])
+
+            batch_in = tmp_dir / "in"
+            batch_out = tmp_dir / "out"
+            batch_in.mkdir()
+            (batch_in / "event.json").write_text(
+                json.dumps(SAMPLES["tool-library-swap"]), encoding="utf-8"
+            )
+            (batch_in / "pantry.json").write_text(
+                json.dumps(SAMPLES["free-produce-pantry"]), encoding="utf-8"
+            )
+            r4 = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--batch-dir",
+                    str(batch_in),
+                    "--out-dir",
+                    str(batch_out),
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r4.returncode, 0, r4.stderr)
+            report = json.loads(
+                (batch_out / "batch_report.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(report["count"], 2)
+            self.assertEqual(report["failedFiles"], 0)
+            self.assertTrue((batch_out / "event.pdf").exists())
+            self.assertTrue((batch_out / "pantry.html").exists())
+            self.assertIn(
+                "AccessFlyer Batch Export",
+                (batch_out / "index.html").read_text(encoding="utf-8"),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

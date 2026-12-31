@@ -4,7 +4,12 @@
 // @exports: none
 
 import { describe, expect, it } from "vitest";
-import { contrastRatio, resolveThemeColors, THEME_PRESETS } from "../src/core/palette";
+import {
+  contrastRatio,
+  resolveSafeQrForeground,
+  resolveThemeColors,
+  THEME_PRESETS
+} from "../src/core/palette";
 import { cloneSample, SAMPLE_TEMPLATES } from "../src/core/samples";
 import {
   escapeHtml,
@@ -43,6 +48,22 @@ describe("WCAG palette and contrast", () => {
   it("picks dark ink on bright custom accents", () => {
     const resolved = resolveThemeColors("warm-paper", "#fde047");
     expect(resolved.accentInk).toBe("#081224");
+  });
+
+  it("enforces >= 7.0:1 QR foreground contrast with safe #000000 fallback", () => {
+    const pass = resolveSafeQrForeground("#1e3a8a");
+    expect(pass.valid).toBe(true);
+    expect(pass.usedFallback).toBe(false);
+    expect(pass.contrast).toBeGreaterThanOrEqual(7.0);
+
+    const low = resolveSafeQrForeground("#94a3b8");
+    expect(low.valid).toBe(true);
+    expect(low.usedFallback).toBe(true);
+    expect(low.hex).toBe("#000000");
+
+    const bad = resolveSafeQrForeground("nope");
+    expect(bad.valid).toBe(false);
+    expect(bad.hex).toBe("#000000");
   });
 });
 
@@ -101,5 +122,23 @@ describe("7-point WCAG, print, and QR preflight", () => {
     expect(failed).toContain("image-alt");
     expect(failed).toContain("qr-readiness");
     expect(failed).toContain("print-layout");
+  });
+
+  it("applies stricter item limits for half-sheet 2-up and rejects low-contrast QR ink", () => {
+    const doc = cloneSample("tool-library-swap");
+    doc.layoutPreset = "half-sheet-2up";
+    doc.qrForeground = "#aaaaaa";
+    doc.items = Array.from({ length: 7 }, (_, i) => ({
+      id: `h-${i}`,
+      heading: `Row ${i}`,
+      meta: "",
+      body: "Body copy",
+      tags: []
+    }));
+    const failed = runWcagAudit(doc)
+      .filter((c) => !c.passed)
+      .map((c) => c.id);
+    expect(failed).toContain("print-layout");
+    expect(failed).toContain("qr-readiness");
   });
 });

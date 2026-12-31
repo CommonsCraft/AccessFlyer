@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # @module: accessflyer.cli.render
 # @purpose: Starter templates, WCAG contrast & 7-point audit, sanitizer, and HTML export for CLI.
-# @depends-on: html, re, urllib.parse, accessflyer_qr
-# @exports: SAMPLES, sanitize_http_url, contrast_ratio, run_wcag_audit, render_flyer_html
+# @depends-on: html, re, urllib.parse, accessflyer_pdf, accessflyer_qr, accessflyer_samples
+# @exports: SAMPLES, sanitize_http_url, contrast_ratio, resolve_safe_qr_fg, run_wcag_audit, render_flyer_html
 """Shared rendering, WCAG preflight, and sample catalog for the AccessFlyer Python CLI."""
 
 from __future__ import annotations
@@ -14,6 +14,16 @@ from urllib.parse import urlparse
 
 from accessflyer_pdf import ACCESS_LABELS
 from accessflyer_qr import encode_qr_matrix, render_qr_svg
+from accessflyer_samples import SAMPLES
+
+__all__ = [
+    "SAMPLES",
+    "contrast_ratio",
+    "render_flyer_html",
+    "resolve_safe_qr_fg",
+    "run_wcag_audit",
+    "sanitize_http_url",
+]
 
 _HEX_RE = re.compile(r"^#([0-9a-fA-F]{6})$")
 _MARGIN_IN = {"standard": 0.5, "generous": 0.75, "wide": 1.0}
@@ -53,164 +63,6 @@ _THEMES: dict[str, dict[str, str]] = {
     },
 }
 
-SAMPLES: dict[str, dict[str, Any]] = {
-    "tool-library-swap": {
-        "title": "Saturday Tool Library & Repair Swap",
-        "subtitle": "Borrow saws, sewing kits, and bike pumps -- or fix broken gear with neighbors",
-        "organization": "Oakwood Commons Tool Shed",
-        "mode": "event",
-        "dateLabel": "Sat, Jan 16, 2027 · 10:00 AM-2:00 PM EST",
-        "location": "Oakwood Rec Center Annex, 412 Elm Ave (Side Ramp)",
-        "costLabel": "Free admission · No deposit required",
-        "qrUrl": "https://oakwoodtools.example.org/jan-repair-swap",
-        "qrLabel": "Scan for full tool list, transit map, and mobile schedule",
-        "paperSize": "letter",
-        "marginPreset": "generous",
-        "themeId": "warm-paper",
-        "customAccent": "#1d4ed8",
-        "heroImageDataUrl": "",
-        "heroImageAlt": "",
-        "accessOptions": [
-            "stepFree",
-            "asl",
-            "accessibleRestroom",
-            "largePrint",
-            "freeAdmission",
-        ],
-        "accessNoteCustom": "Bus Route 14 stops 80 ft east of the side ramp.",
-        "footerContact": "Questions: toolshed@example.org or (555) 010-2412",
-        "items": [
-            {
-                "id": "tl-1",
-                "heading": "10:00 AM -- Tool Check-In & Coffee",
-                "meta": "Main Hall",
-                "body": "Bring clean tools to swap or pick up a free loaner card.",
-                "tags": ["Free", "Step-Free"],
-            },
-            {
-                "id": "tl-2",
-                "heading": "10:45 AM -- Lamp & Cable Repair Clinic",
-                "meta": "Volunteer Bench",
-                "body": "Work side-by-side with fixers to mend plugs, cords, and switches.",
-                "tags": ["Hands-On", "ASL"],
-            },
-        ],
-    },
-    "corner-cafe-menu": {
-        "title": "Maple Street Corner Cafe -- Daily Menu",
-        "subtitle": "Warm bowls, toasted sandwiches, and oat-milk espresso made to order",
-        "organization": "Maple Street Cooperative Cafe",
-        "mode": "menu",
-        "dateLabel": "Open Daily · 7:30 AM-4:00 PM",
-        "location": "88 Maple St · Level entry & wide aisle seating",
-        "costLabel": "Sliding-scale soup voucher available at counter",
-        "qrUrl": "https://maplecafe.example.org/daily-menu",
-        "qrLabel": "Scan for mobile-readable menu and full ingredient list",
-        "paperSize": "letter",
-        "marginPreset": "generous",
-        "themeId": "warm-paper",
-        "customAccent": "#166534",
-        "heroImageDataUrl": "",
-        "heroImageAlt": "",
-        "accessOptions": [
-            "stepFree",
-            "largePrint",
-            "allergenInfo",
-            "accessibleRestroom",
-            "quietSpace",
-        ],
-        "accessNoteCustom": "Written order slips and quiet corner pickup available.",
-        "footerContact": "Allergen sheet at register · (555) 010-8834",
-        "items": [
-            {
-                "id": "mc-1",
-                "heading": "Roasted Carrot & Lentil Soup",
-                "meta": "$6.50",
-                "body": "Red lentils, ginger, and toasted cumin oil with warm bread.",
-                "tags": ["Vegan", "Gluten-Free Option"],
-            },
-            {
-                "id": "mc-2",
-                "heading": "Peanut Sesame Noodle Bowl",
-                "meta": "$9.50",
-                "body": "Buckwheat noodles, cabbage, lime, and roasted peanut dressing.",
-                "tags": ["Vegan", "Contains Nuts"],
-            },
-        ],
-    },
-    "free-produce-pantry": {
-        "title": "Eastside Free Produce & Pantry Pickup",
-        "subtitle": "Fresh vegetables, dry beans, rice, and oat milk -- take what you use",
-        "organization": "Eastside Mutual Aid Pantry",
-        "mode": "notice",
-        "dateLabel": "Every Wednesday · 4:00 PM-6:30 PM EST",
-        "location": "St. Jude Courtyard Pavilion, 219 Cedar Rd",
-        "costLabel": "Free · No ID or proof of income needed",
-        "qrUrl": "https://eastsidepantry.example.org/wednesday-pickup",
-        "qrLabel": "Scan for this week's produce box list and weather updates",
-        "paperSize": "a4",
-        "marginPreset": "wide",
-        "themeId": "print-crisp",
-        "customAccent": "#111827",
-        "heroImageDataUrl": "",
-        "heroImageAlt": "",
-        "accessOptions": [
-            "stepFree",
-            "largePrint",
-            "bilingual",
-            "freeAdmission",
-            "noIdRequired",
-        ],
-        "accessNoteCustom": "Curbside drop-off lane open beside the pavilion.",
-        "footerContact": "Text PANTRY to (555) 010-7190 for weekly hours",
-        "items": [
-            {
-                "id": "ep-1",
-                "heading": "No Forms, No Income Checks",
-                "meta": "Open to All",
-                "body": "Walk, roll, bike, or drive up during open hours.",
-                "tags": ["No ID"],
-            }
-        ],
-    },
-    "library-town-hall": {
-        "title": "Public Library Budget Town Hall & Q&A",
-        "subtitle": "Help decide evening hours, large-print shelves, and youth workshops",
-        "organization": "Riverview Public Library Board",
-        "mode": "event",
-        "dateLabel": "Thu, Feb 4, 2027 · 6:00 PM-7:45 PM EST",
-        "location": "Central Library Auditorium, 50 Harbor Way (Ground Floor)",
-        "costLabel": "Free public meeting · Childcare table provided",
-        "qrUrl": "https://riverviewlibrary.example.org/budget-2027",
-        "qrLabel": "Scan for plain-language budget summary and comment form",
-        "paperSize": "letter",
-        "marginPreset": "generous",
-        "themeId": "ink-night",
-        "customAccent": "#7dd3fc",
-        "heroImageDataUrl": "",
-        "heroImageAlt": "",
-        "accessOptions": [
-            "stepFree",
-            "asl",
-            "captions",
-            "largePrint",
-            "accessibleRestroom",
-            "bilingual",
-        ],
-        "accessNoteCustom": "Submit written questions on index cards or via the QR form.",
-        "footerContact": "Accommodations: desk@example.org",
-        "items": [
-            {
-                "id": "lt-1",
-                "heading": "6:00 PM -- Plain-Language Budget Overview",
-                "meta": "15 Minutes",
-                "body": "One-page visual summary of operating costs and book funds.",
-                "tags": ["CART Captions", "ASL"],
-            }
-        ],
-    },
-}
-
 
 def sanitize_http_url(raw: str) -> str | None:
     """Allow only clean http/https URLs without embedded credentials."""
@@ -247,6 +99,19 @@ def contrast_ratio(fg: str, bg: str) -> float:
     """Calculate exact WCAG 2.1 contrast ratio between two #RRGGBB hex colors."""
     l1, l2 = _luminance(fg), _luminance(bg)
     return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+
+
+def resolve_safe_qr_fg(raw_hex: str) -> tuple[str, bool, float, bool]:
+    """Return (safe_hex, is_valid, contrast_on_white, used_fallback) for QR foreground colors."""
+    candidate = raw_hex.strip()
+    if not candidate:
+        return "#000000", True, 21.0, False
+    if not _HEX_RE.match(candidate):
+        return "#000000", False, 0.0, True
+    ratio = contrast_ratio(candidate, "#ffffff")
+    if ratio < 7.0:
+        return "#000000", True, ratio, True
+    return candidate, True, ratio, False
 
 
 def _resolve_theme(doc: dict[str, Any]) -> dict[str, str]:
@@ -299,7 +164,15 @@ def run_wcag_audit(doc: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
     margin = _MARGIN_IN.get(str(doc.get("marginPreset", "generous")), 0.75)
+    layout = str(doc.get("layoutPreset", "full-sheet"))
+    tab_count = int(doc.get("tearOffCount", 6) or 6)
+    max_items = (
+        6 if layout == "half-sheet-2up" else 8 if layout == "tear-off-tabs" else 12
+    )
+    tabs_ok = (layout != "tear-off-tabs") or (4 <= tab_count <= 8)
     safe_qr = sanitize_http_url(str(doc.get("qrUrl", "")))
+    _, qr_valid, qr_ratio, _ = resolve_safe_qr_fg(str(doc.get("qrForeground", "")))
+    qr_fg_ok = qr_valid and qr_ratio >= 7.0
 
     return [
         {
@@ -310,10 +183,14 @@ def run_wcag_audit(doc: dict[str, Any]) -> list[dict[str, Any]]:
         {"id": "ui-contrast", "passed": ui_ok},
         {"id": "image-alt", "passed": alt_ok},
         {"id": "access-notes", "passed": has_access and meta_ok},
-        {"id": "print-layout", "passed": margin >= 0.5 and len(items) <= 12},
+        {
+            "id": "print-layout",
+            "passed": margin >= 0.5 and len(items) <= max_items and tabs_ok,
+        },
         {
             "id": "qr-readiness",
             "passed": safe_qr is not None
+            and qr_fg_ok
             and contrast_ratio(theme["accent"], theme["surfaceBg"]) >= 4.5,
         },
     ]
@@ -324,6 +201,23 @@ def render_flyer_html(doc: dict[str, Any]) -> str:
     theme = _resolve_theme(doc)
     esc = lambda s: html.escape(str(s), quote=True)
     safe_qr = sanitize_http_url(str(doc.get("qrUrl", "")))
+    qr_fg_hex, _, _, _ = resolve_safe_qr_fg(str(doc.get("qrForeground", "")))
+    layout = str(doc.get("layoutPreset", "full-sheet"))
+    tab_count = max(4, min(8, int(doc.get("tearOffCount", 6) or 6)))
+    tab_label = str(doc.get("tearOffText", "")).strip() or (
+        f"{doc.get('title', 'Flyer')} | {doc.get('footerContact', '')}"
+    )
+    tear_html = ""
+    if layout == "tear-off-tabs":
+        tabs = "".join(
+            f'<div class="af-tearoff-tab">{esc(tab_label)}</div>'
+            for _ in range(tab_count)
+        )
+        tear_html = (
+            f'<section class="af-tearoffs" aria-label="Printable tear-off tabs" '
+            f'style="grid-template-columns:repeat({tab_count},minmax(0,1fr))">'
+            f"{tabs}</section>"
+        )
 
     items_html = []
     for it in doc.get("items", []):
@@ -351,7 +245,10 @@ def render_flyer_html(doc: dict[str, Any]) -> str:
     if safe_qr:
         _, matrix = encode_qr_matrix(safe_qr)
         qr_svg = render_qr_svg(
-            matrix, label=f"QR code linking to {safe_qr}", pixel_size=120
+            matrix,
+            label=f"QR code linking to {safe_qr}",
+            fg=qr_fg_hex,
+            pixel_size=120,
         )
         qr_html = (
             f'<section class="af-qr-box">{qr_svg}<div><h2>{esc(doc.get("qrLabel", "Scan for mobile flyer"))}</h2>'
@@ -370,16 +267,18 @@ def render_flyer_html(doc: dict[str, Any]) -> str:
         f".af-sheet{{max-width:720px;margin:0 auto;background:{theme['surfaceBg']};border:2px solid {theme['border']};"
         f"border-top:8px solid {theme['accent']};padding:1.25rem;}}"
         f".af-tag{{display:inline-block;margin-right:.35rem;background:{theme['badgeBg']};color:{theme['badgeInk']};padding:.1rem .45rem;border-radius:999px}}"
+        f".af-tearoffs{{margin-top:1rem;padding-top:.65rem;border-top:2px dashed {theme['border']};display:grid;gap:.35rem;}}"
+        f".af-tearoff-tab{{border:1px dashed {theme['border']};border-top:3px solid {theme['accent']};padding:.4rem .3rem;font-size:.78rem;text-align:center;}}"
         f"@page{{size:{paper_css};margin:{margin_in}in;}}"
         f"@media (forced-colors:active){{.af-sheet,.af-item,.af-qr-box{{border:1px solid CanvasText;}}}}"
         f"@media (prefers-reduced-motion:reduce){{*{{transition-duration:0.01ms !important;}}}}"
         f"</style></head><body>"
         f'<a class="af-skip" href="#flyer-content">Skip to flyer content</a>'
-        f'<div class="af-sheet"><header><h1>{esc(doc.get("title", ""))}</h1>'
+        f'<div class="af-sheet" data-layout="{esc(layout)}"><header><h1>{esc(doc.get("title", ""))}</h1>'
         f"<p>{esc(doc.get('subtitle', ''))}</p></header>"
         f'<main id="flyer-content">{"".join(items_html)}'
         f"<section><h2>Accessibility &amp; Visitor Notes</h2><ul>{access_li}</ul>"
-        f"<p>{esc(doc.get('accessNoteCustom', ''))}</p></section>{qr_html}</main>"
+        f"<p>{esc(doc.get('accessNoteCustom', ''))}</p></section>{qr_html}{tear_html}</main>"
         f"<footer><p>Built with <strong>AccessFlyer</strong> by CommonsCraft Software "
         f"(autonomously operated by <strong>Miles</strong>). Zero telemetry, MIT licensed, "
         f"provided strictly <strong>AS-IS</strong>.</p></footer></div></body></html>\n"

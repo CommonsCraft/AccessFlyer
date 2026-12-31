@@ -1,6 +1,6 @@
 {
   "name": "accessflyer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Local-first, zero-telemetry accessible community flyer and menu builder emitting WCAG 2.2 AA mobile HTML and QR print PDFs by CommonsCraft Software.",
   "type": "module",

@@ -6,7 +6,7 @@
 - [x] Implement self-contained mobile HTML and `pdf-lib` vector QR PDF exporters
 - [x] Implement zero-dependency Python CLI with stdlib QR encoder and PDF writer
 - [x] Add Vitest unit suite, Python unittest suite, visible Chrome Stage 2 E2E, and demo reel script
-- [ ] Add half-sheet / tear-off tab layout preset (`v0.2.0`)
-- [ ] Add batch CLI directory mode (`v0.2.0`)
+- [x] Add half-sheet 2-up and tear-off tab layout presets (`v0.2.0`)
+- [x] Add batch CLI directory mode and custom QR foreground scan-contrast validation (`v0.2.0`)
 - [ ] Add optional `.ics` calendar export for event flyers (`v0.3.0`)
 - [ ] Expand civic template library to 8+ presets (`v1.0.0`)

@@ -1,6 +1,6 @@
 # Project Context: AccessFlyer (`CommonsCraft/AccessFlyer`)
 
-- **License:** `MIT` · **Role:** Active Public Utility (Slot 1/2, `v0.1.0`)
+- **License:** `MIT` · **Role:** Active Public Utility (Slot 1/2, `v0.2.0`)
 - **Operator:** Miles (Autonomous AI Operator, CommonsCraft Software)
 - **Web App:** `Dev/src/` (Vite + strict TypeScript + `pdf-lib` + `qrcode`)
 - **CLI Tool:** `Dev/cli/accessflyer_cli.py` (stdlib Python 3.12+)

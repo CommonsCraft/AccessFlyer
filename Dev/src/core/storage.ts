@@ -10,6 +10,7 @@ import type {
   FlyerDocument,
   FlyerItem,
   FlyerMode,
+  LayoutPreset,
   MarginPreset,
   PaperSize,
   ThemeId
@@ -21,6 +22,7 @@ export const STORAGE_KEY = "accessflyer.doc.v1";
 const VALID_MODES = new Set<FlyerMode>(["event", "menu", "notice"]);
 const VALID_PAPERS = new Set<PaperSize>(["letter", "a4"]);
 const VALID_MARGINS = new Set<MarginPreset>(["standard", "generous", "wide"]);
+const VALID_LAYOUTS = new Set<LayoutPreset>(["full-sheet", "half-sheet-2up", "tear-off-tabs"]);
 const VALID_THEMES = new Set<ThemeId>(["warm-paper", "ink-night", "print-crisp"]);
 const VALID_ACCESS = new Set<string>(Object.keys(ACCESSIBILITY_LABELS));
 
@@ -54,7 +56,12 @@ export function normalizeFlyerDocument(raw: unknown): FlyerDocument {
   const modeRaw = asStr(obj["mode"], defaults.mode) as FlyerMode;
   const paperRaw = asStr(obj["paperSize"], defaults.paperSize) as PaperSize;
   const marginRaw = asStr(obj["marginPreset"], defaults.marginPreset) as MarginPreset;
+  const layoutRaw = asStr(obj["layoutPreset"], defaults.layoutPreset) as LayoutPreset;
   const themeRaw = asStr(obj["themeId"], defaults.themeId) as ThemeId;
+  const rawTabCount = Number(obj["tearOffCount"]);
+  const tearOffCount = Number.isFinite(rawTabCount)
+    ? Math.max(4, Math.min(8, Math.round(rawTabCount)))
+    : 6;
   const accessRaw = Array.isArray(obj["accessOptions"]) ? obj["accessOptions"] : [];
   const itemsRaw = Array.isArray(obj["items"]) ? obj["items"] : [];
   const safeImg = sanitizeImageDataUrl(asStr(obj["heroImageDataUrl"])) ?? "";
@@ -71,6 +78,10 @@ export function normalizeFlyerDocument(raw: unknown): FlyerDocument {
     qrLabel: asStr(obj["qrLabel"], "Scan for mobile-readable flyer"),
     paperSize: VALID_PAPERS.has(paperRaw) ? paperRaw : "letter",
     marginPreset: VALID_MARGINS.has(marginRaw) ? marginRaw : "generous",
+    layoutPreset: VALID_LAYOUTS.has(layoutRaw) ? layoutRaw : "full-sheet",
+    tearOffText: asStr(obj["tearOffText"]),
+    tearOffCount,
+    qrForeground: asStr(obj["qrForeground"], "#000000"),
     themeId: VALID_THEMES.has(themeRaw) ? themeRaw : "warm-paper",
     customAccent: asStr(obj["customAccent"], defaults.customAccent),
     heroImageDataUrl: safeImg,

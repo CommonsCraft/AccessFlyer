@@ -11,6 +11,7 @@ import type {
   AccessibilityOptionKey,
   FlyerDocument,
   FlyerMode,
+  LayoutPreset,
   MarginPreset,
   PaperSize,
   ThemeId
@@ -44,9 +45,15 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
   const selectMode = byId<HTMLSelectElement>("select-mode");
   const selectPaper = byId<HTMLSelectElement>("select-paper");
   const selectMargin = byId<HTMLSelectElement>("select-margin");
+  const selectLayout = byId<HTMLSelectElement>("select-layout");
   const selectTheme = byId<HTMLSelectElement>("select-theme");
   const inputAccent = byId<HTMLInputElement>("input-accent");
   const inputAccentPicker = byId<HTMLInputElement>("input-accent-picker");
+  const inputQrFg = byId<HTMLInputElement>("input-qr-fg");
+  const inputQrFgPicker = byId<HTMLInputElement>("input-qr-fg-picker");
+  const tearOffControls = byId<HTMLFieldSetElement>("tearoff-controls");
+  const selectTearOffCount = byId<HTMLSelectElement>("select-tearoff-count");
+  const inputTearOffText = byId<HTMLInputElement>("input-tearoff-text");
 
   const inputTitle = byId<HTMLInputElement>("input-title");
   const inputSubtitle = byId<HTMLInputElement>("input-subtitle");
@@ -67,11 +74,17 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
     selectMode.value = doc.mode;
     selectPaper.value = doc.paperSize;
     selectMargin.value = doc.marginPreset;
+    selectLayout.value = doc.layoutPreset;
     selectTheme.value = doc.themeId;
     inputAccent.value = doc.customAccent;
     inputAccentPicker.value = isValidHexColor(doc.customAccent)
       ? doc.customAccent
       : THEME_PRESETS[doc.themeId].accent;
+    inputQrFg.value = doc.qrForeground;
+    inputQrFgPicker.value = isValidHexColor(doc.qrForeground) ? doc.qrForeground : "#000000";
+    tearOffControls.hidden = doc.layoutPreset !== "tear-off-tabs";
+    selectTearOffCount.value = String(doc.tearOffCount);
+    inputTearOffText.value = doc.tearOffText;
     inputTitle.value = doc.title;
     inputSubtitle.value = doc.subtitle;
     inputOrg.value = doc.organization;
@@ -149,6 +162,37 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
     doc.marginPreset = selectMargin.value as MarginPreset;
     commitChange(`Print margin preset set to ${doc.marginPreset}.`, false, true);
   });
+
+  selectLayout.addEventListener("change", () => {
+    doc.layoutPreset = selectLayout.value as LayoutPreset;
+    tearOffControls.hidden = doc.layoutPreset !== "tear-off-tabs";
+    commitChange(`Print layout set to ${doc.layoutPreset}.`, false, true);
+  });
+
+  selectTearOffCount.addEventListener("change", () => {
+    doc.tearOffCount = Number(selectTearOffCount.value) || 6;
+    commitChange(`Tear-off tab count set to ${doc.tearOffCount}.`, false, true);
+  });
+
+  inputTearOffText.addEventListener("input", () => {
+    doc.tearOffText = inputTearOffText.value;
+    commitChange("Updated tear-off pull-tab text.");
+  });
+
+  inputQrFg.addEventListener("input", () => {
+    doc.qrForeground = inputQrFg.value.trim();
+    if (isValidHexColor(doc.qrForeground)) {
+      inputQrFgPicker.value = doc.qrForeground;
+    }
+    commitChange("Updated QR foreground color and scan contrast check.");
+  });
+
+  inputQrFgPicker.addEventListener("input", () => {
+    doc.qrForeground = inputQrFgPicker.value;
+    inputQrFg.value = doc.qrForeground;
+    commitChange("Updated QR foreground color and scan contrast check.");
+  });
+
   selectTheme.addEventListener("change", () => {
     const themeId = selectTheme.value as ThemeId;
     doc.themeId = themeId;

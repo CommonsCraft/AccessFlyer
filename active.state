@@ -10,18 +10,18 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "STD",
-  "version": "0.1.0",
-  "activeMilestone": "0.1.0",
+  "version": "0.2.0",
+  "activeMilestone": "0.2.0",
   "goalMajorVersion": "1.0.0",
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
-  "stateChangedDate": "2026-12-28",
-  "lastVersionDate": "2026-12-28",
+  "stateChangedDate": "2026-12-31",
+  "lastVersionDate": "2026-12-31",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 4,
-  "completedTaskCount": 6,
+  "openTaskCount": 2,
+  "completedTaskCount": 8,
   "openReportCount": 0,
   "gates": {
     "isGate0ScopePassed": true,
@@ -29,6 +29,6 @@
     "isGate2BuildPassed": true,
     "isStage2E2EPassed": true
   },
-  "notes": "Initial v0.1.0 vertical slice: 4 civic templates, 3 themes, 7-point WCAG/print/QR preflight, dual mobile HTML + vector QR print PDF export, and zero-dependency Python CLI.",
-  "updatedAtUtc": "2026-12-28T13:10:00.000Z"
+  "notes": "Shipped v0.2.0: half-sheet 2-up cut-line PDFs, perforated tear-off pull tabs (4/6/8), >= 7.0:1 custom QR foreground contrast guard with safe #000000 fallback, and non-recursive batch CLI directory mode.",
+  "updatedAtUtc": "2026-12-31T13:12:00.000Z"
 }

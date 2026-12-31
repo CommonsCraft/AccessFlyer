@@ -513,11 +513,44 @@ textarea:focus-visible {
   flex: 1 1 auto;
 }
 
-.wcag-item {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.65rem 0.8rem;
-  background: #f8fafc;
+.pv-cut-banner {
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border-top: 2px dashed var(--pv-accent);
+  border-bottom: 2px dashed var(--pv-border);
+  background: var(--pv-panel);
+  color: var(--pv-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pv-tearoff-strip {
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 2px dashed var(--pv-border);
+  display: grid;
+  gap: 0.3rem;
+}
+
+.pv-tearoff-tab {
+  border: 1px dashed var(--pv-border);
+  border-top: 3px solid var(--pv-accent);
+  border-radius: 4px;
+  background: var(--pv-panel);
+  color: var(--pv-ink);
+  padding: 0.35rem 0.25rem;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pv-tearoff-tab span {
+  display: block;
+  color: var(--pv-muted);
+  font-weight: 600;
+  margin-bottom: 0.15rem;
 }
 
 .pv-qr .af-qr-svg {

@@ -1,7 +1,7 @@
 // @module: accessflyer.core.palette
 // @purpose: Accessible flyer themes and exact WCAG 2.1 luminance and contrast ratio calculations.
 // @depends-on: core/types
-// @exports: THEME_PRESETS, isValidHexColor, parseHexRgb, relativeLuminance, contrastRatio, pickReadableInk, resolveThemeColors
+// @exports: THEME_PRESETS, isValidHexColor, parseHexRgb, relativeLuminance, contrastRatio, pickReadableInk, resolveThemeColors, resolveSafeQrForeground, SafeQrForegroundResult
 
 import type { ThemeColors, ThemeId } from "./types";
 
@@ -85,6 +85,28 @@ export function pickReadableInk(backgroundHex: string): string {
   const onDark = contrastRatio("#ffffff", backgroundHex);
   const onLight = contrastRatio("#081224", backgroundHex);
   return onDark >= onLight ? "#ffffff" : "#081224";
+}
+
+export interface SafeQrForegroundResult {
+  hex: string;
+  valid: boolean;
+  contrast: number;
+  usedFallback: boolean;
+}
+
+export function resolveSafeQrForeground(rawHex: string): SafeQrForegroundResult {
+  const candidate = rawHex.trim();
+  if (!candidate) {
+    return { hex: "#000000", valid: true, contrast: 21, usedFallback: false };
+  }
+  if (!isValidHexColor(candidate)) {
+    return { hex: "#000000", valid: false, contrast: 0, usedFallback: true };
+  }
+  const ratio = contrastRatio(candidate, "#ffffff");
+  if (ratio < 7.0) {
+    return { hex: "#000000", valid: true, contrast: ratio, usedFallback: true };
+  }
+  return { hex: candidate, valid: true, contrast: ratio, usedFallback: false };
 }
 
 export function resolveThemeColors(themeId: ThemeId, customAccent: string): ThemeColors {

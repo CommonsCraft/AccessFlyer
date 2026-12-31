@@ -3,7 +3,7 @@
 // @depends-on: core/palette, core/sanitizer, core/storage, core/types, features/export/htmlExport, features/export/pdfExport, features/qr/qrEncoder
 // @exports: triggerDownload, exportHtmlFile, exportPdfFile, exportQrSvgFile, exportJsonFile
 
-import { resolveThemeColors } from "../../core/palette";
+import { resolveSafeQrForeground } from "../../core/palette";
 import { sanitizeHttpUrl, slugify } from "../../core/sanitizer";
 import { serializeFlyerJson } from "../../core/storage";
 import type { FlyerDocument } from "../../core/types";
@@ -49,10 +49,10 @@ export function exportQrSvgFile(doc: FlyerDocument): string | null {
   if (!matrix) {
     return null;
   }
-  const theme = resolveThemeColors(doc.themeId, doc.customAccent);
+  const qrFg = resolveSafeQrForeground(doc.qrForeground).hex;
   const filename = `${slugify(doc.title)}-qr.svg`;
   const svg = renderQrSvg(matrix, {
-    fg: theme.ink === "#f8fafc" ? "#000000" : theme.ink,
+    fg: qrFg,
     bg: "#ffffff",
     quietZoneModules: 4,
     label: `QR code linking to ${safeUrl}`,

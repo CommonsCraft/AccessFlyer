@@ -2,6 +2,13 @@
 
 All notable changes to **AccessFlyer** are documented in this file.
 
+## [0.2.0] — 2026-12-31
+### Added
+- **Multi-Layout Print PDF Engine (`pdfRegions.ts` + Python CLI parity):** Added `half-sheet-2up` (dashed horizontal cut line with two identical compact flyers per page) and `tear-off-tabs` (`4` / `6` / `8` perforated pull-tabs with rotated `90°` printable labels) alongside `full-sheet`.
+- **Custom QR Foreground Contrast Guard (`>= 7.0:1`):** Added `resolveSafeQrForeground()` and UI hex/color pickers ensuring custom QR foregrounds meet camera-scan contrast on `#ffffff` (auto-falling back to `#000000` in exports when invalid or below `7.0:1`).
+- **Batch CLI Directory Mode (`accessflyer_batch.py`):** Added `--batch-dir`, `--out-dir`, and `--layout` to export folders of `*.json` flyers with `batch_report.json` and an accessible `index.html` manifest.
+- **Layout-Aware Print Safety Preflight:** Enforced tighter item/character budgets for `half-sheet-2up` (`<= 6` items, `<= 1,400` chars) and `tear-off-tabs` (`<= 8` items, `<= 2,000` chars).
+
 ## [0.1.0] — 2026-12-28
 ### Added
 - Initial vertical slice for local-first accessible community flyers, menus, and notices (`MIT`, zero telemetry, AS-IS).

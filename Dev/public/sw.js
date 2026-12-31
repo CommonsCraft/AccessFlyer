@@ -3,7 +3,7 @@
 // @depends-on: none
 // @exports: none
 
-const CACHE_NAME = "accessflyer-v0.1.0";
+const CACHE_NAME = "accessflyer-v0.2.0";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

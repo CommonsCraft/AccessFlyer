@@ -6,11 +6,15 @@
 import { THEME_PRESETS } from "../../core/palette";
 import { listSampleSummaries } from "../../core/samples";
 import { escapeHtml } from "../../core/sanitizer";
-import { ACCESSIBILITY_LABELS, type AccessibilityOptionKey } from "../../core/types";
+import { ACCESSIBILITY_LABELS, LAYOUT_LABELS, type AccessibilityOptionKey } from "../../core/types";
 
 export function buildAppShellHtml(): string {
   const sampleOpts = listSampleSummaries()
     .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`)
+    .join("");
+
+  const layoutOpts = Object.entries(LAYOUT_LABELS)
+    .map(([id, label]) => `<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`)
     .join("");
 
   const themeOpts = Object.values(THEME_PRESETS)
@@ -66,6 +70,7 @@ export function buildAppShellHtml(): string {
           <option value="a4">A4 (210 × 297 mm)</option>
         </select>
       </label>
+
       <label class="field-label" for="select-margin">Print margins
         <select id="select-margin">
           <option value="standard">Standard (0.50 in)</option>
@@ -73,16 +78,44 @@ export function buildAppShellHtml(): string {
           <option value="wide">Wide (1.00 in)</option>
         </select>
       </label>
+
+      <label class="field-label" for="select-layout">Print layout
+        <select id="select-layout">${layoutOpts}</select>
+      </label>
+
       <label class="field-label field-span-2" for="select-theme">Color theme
         <select id="select-theme">${themeOpts}</select>
       </label>
+
       <label class="field-label" for="input-accent">Accent hex color
         <div class="inline-row">
           <input id="input-accent" type="text" maxlength="7" placeholder="#1d4ed8" />
           <input id="input-accent-picker" class="color-swatch" type="color" aria-label="Pick accent color" />
         </div>
       </label>
+
+      <label class="field-label" for="input-qr-fg">QR foreground hex
+        <div class="inline-row">
+          <input id="input-qr-fg" type="text" maxlength="7" placeholder="#000000" />
+          <input id="input-qr-fg-picker" class="color-swatch" type="color" aria-label="Pick QR foreground color" />
+        </div>
+      </label>
     </div>
+    <fieldset id="tearoff-controls" class="group-box mt-sm" hidden>
+      <legend>Tear-off pull-tab options</legend>
+      <div class="meta-grid">
+        <label class="field-label" for="select-tearoff-count">Number of pull tabs
+          <select id="select-tearoff-count">
+            <option value="4">4 tabs</option>
+            <option value="6">6 tabs</option>
+            <option value="8">8 tabs</option>
+          </select>
+        </label>
+        <label class="field-label" for="input-tearoff-text">Short pull-tab text
+          <input id="input-tearoff-text" type="text" maxlength="80" placeholder="Event date, location, or contact" />
+        </label>
+      </div>
+    </fieldset>
     <p id="status-banner" class="status-line" role="status" aria-live="polite" aria-atomic="true">Ready — loaded starter template locally with zero network uploads.</p>
   </section>
 

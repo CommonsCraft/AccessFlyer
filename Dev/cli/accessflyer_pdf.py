@@ -1,30 +1,24 @@
 #!/usr/bin/env python3
 # @module: accessflyer.cli.pdf
-# @purpose: Pure-stdlib PDF 1.4 writer emitting US Letter/A4 flyers with vector QR codes.
-# @depends-on: accessflyer_qr
-# @exports: render_flyer_pdf_bytes
+# @purpose: Pure-stdlib PDF 1.4 writer supporting full-sheet, half-sheet 2-up, and tear-off tab layouts with vector QR codes.
+# @depends-on: accessflyer_pdf_layouts, accessflyer_qr
+# @exports: ACCESS_LABELS, render_flyer_pdf_bytes
 """Zero-dependency vector PDF 1.4 generator for AccessFlyer CLI exports."""
 
 from __future__ import annotations
 
 from typing import Any
 
+from accessflyer_pdf_layouts import (
+    ACCESS_LABELS_SHORT,
+    render_half_region,
+    render_tear_off_tabs,
+)
 from accessflyer_qr import encode_qr_matrix
 
+ACCESS_LABELS = ACCESS_LABELS_SHORT
 PAPER_SIZES = {"letter": (612.0, 792.0), "a4": (595.28, 841.89)}
 MARGIN_PTS = {"standard": 36.0, "generous": 54.0, "wide": 72.0}
-ACCESS_LABELS = {
-    "stepFree": "Step-free entrance",
-    "asl": "ASL interpreter provided",
-    "captions": "Live captions (CART)",
-    "largePrint": "Large-print copies available",
-    "accessibleRestroom": "Accessible restroom on site",
-    "quietSpace": "Low-sensory quiet room",
-    "allergenInfo": "Allergen notes listed",
-    "bilingual": "Bilingual volunteers available",
-    "freeAdmission": "Free to attend",
-    "noIdRequired": "No ID required",
-}
 
 _WIN_ANSI = {
     "\u2018": "'",
@@ -42,6 +36,19 @@ _WIN_ANSI = {
 _ACCENT = "0.11 0.31 0.85"
 _INK = "0.06 0.08 0.11"
 _MUTED = "0.27 0.31 0.36"
+
+
+def _hex_to_pdf_rgb(hex_color: str) -> str:
+    cleaned = hex_color.strip().lstrip("#")
+    if len(cleaned) != 6:
+        return "0 0 0"
+    try:
+        r = int(cleaned[0:2], 16) / 255.0
+        g = int(cleaned[2:4], 16) / 255.0
+        b = int(cleaned[4:6], 16) / 255.0
+        return f"{r:.3f} {g:.3f} {b:.3f}"
+    except ValueError:
+        return "0 0 0"
 
 
 def _safe_ascii(raw: str) -> str:
@@ -88,7 +95,17 @@ def _draw_text(
     )
 
 
-def _draw_qr(cmds: list[str], url: str, x: float, y: float, box: float) -> None:
+def _draw_text_rot90(
+    cmds: list[str], font: str, size: float, x: float, y: float, text: str, rgb: str
+) -> None:
+    cmds.append(
+        f"q 0 1 -1 0 {x:.2f} {y:.2f} cm {rgb} rg BT /{font} {size:.2f} Tf 0 0 Td ({_pdf_str(text)}) Tj ET Q"
+    )
+
+
+def _draw_qr(
+    cmds: list[str], url: str, x: float, y: float, box: float, fg_hex: str = "#000000"
+) -> None:
     _, matrix = encode_qr_matrix(url)
     size = len(matrix)
     quiet = 4
@@ -96,7 +113,7 @@ def _draw_qr(cmds: list[str], url: str, x: float, y: float, box: float) -> None:
     cmds.append(
         f"1 1 1 rg 0.1 0.1 0.1 RG 0.75 w {x:.2f} {y:.2f} {box:.2f} {box:.2f} re B"
     )
-    cmds.append("0 0 0 rg")
+    cmds.append(f"{_hex_to_pdf_rgb(fg_hex)} rg")
 
     for r, row in enumerate(matrix):
         start = -1
@@ -151,7 +168,8 @@ def _render_header(
     if meta_rows:
         box_h = len(meta_rows) * 14 + 14
         cmds.append(
-            f"0.96 0.97 0.98 rg 0.76 0.78 0.82 RG 0.75 w {margin:.2f} {y - box_h:.2f} {content_w:.2f} {box_h:.2f} re B"
+            f"0.96 0.97 0.98 rg 0.76 0.78 0.82 RG 0.75 w "
+            f"{margin:.2f} {y - box_h:.2f} {content_w:.2f} {box_h:.2f} re B"
         )
         cmds.append(f"{_ACCENT} rg {margin:.2f} {y - box_h:.2f} 4 {box_h:.2f} re f")
         my = y - 16
@@ -185,7 +203,8 @@ def _render_items(
     sec = "MENU ITEMS" if doc.get("mode") == "menu" else "SCHEDULE & DETAILS"
     _draw_text(cmds, "F2", 9, margin, y, sec, _ACCENT)
     cmds.append(
-        f"0.76 0.78 0.82 RG 0.75 w {margin:.2f} {y - 4:.2f} m {margin + content_w:.2f} {y - 4:.2f} l S"
+        f"0.76 0.78 0.82 RG 0.75 w {margin:.2f} {y - 4:.2f} m "
+        f"{margin + content_w:.2f} {y - 4:.2f} l S"
     )
     y -= 17
 
@@ -217,9 +236,11 @@ def _render_footer_blocks(
     doc: dict[str, Any],
     safe_qr_url: str | None,
     margin: float,
+    body_bottom: float,
     content_w: float,
     y: float,
     footer_reserve: float,
+    qr_fg_hex: str,
 ) -> None:
     body_chars = max(36, int(content_w / 5.2))
     access_labels = [
@@ -230,9 +251,10 @@ def _render_footer_blocks(
         joined = " -- ".join(p for p in (" * ".join(access_labels), custom_note) if p)
         lines = _wrap_chars(joined, body_chars)[:3]
         box_h = max(38.0, len(lines) * 11.5 + 20)
-        ay_top = min(y, margin + footer_reserve + 60)
+        ay_top = min(y, body_bottom + footer_reserve + 60)
         cmds.append(
-            f"0.96 0.97 0.98 rg 0.76 0.78 0.82 RG 0.75 w {margin:.2f} {ay_top - box_h:.2f} {content_w:.2f} {box_h:.2f} re B"
+            f"0.96 0.97 0.98 rg 0.76 0.78 0.82 RG 0.75 w "
+            f"{margin:.2f} {ay_top - box_h:.2f} {content_w:.2f} {box_h:.2f} re B"
         )
         _draw_text(
             cmds,
@@ -249,19 +271,14 @@ def _render_footer_blocks(
             ay -= 11.5
 
     if safe_qr_url:
-        ft = margin + footer_reserve - 16
-        qr_box = 76.0
-        _draw_qr(cmds, safe_qr_url, margin, ft - qr_box, qr_box)
+        ft = body_bottom + footer_reserve - 12
+        qr_box = 74.0
+        _draw_qr(cmds, safe_qr_url, margin, ft - qr_box, qr_box, qr_fg_hex)
         copy_x = margin + qr_box + 14
+        copy_w = body_chars - 16
         qr_cap = str(doc.get("qrLabel", "")).strip() or "Scan for mobile-readable flyer"
         _draw_text(
-            cmds,
-            "F2",
-            10,
-            copy_x,
-            ft - 18,
-            _wrap_chars(qr_cap, body_chars - 16)[0],
-            _INK,
+            cmds, "F2", 10, copy_x, ft - 18, _wrap_chars(qr_cap, copy_w)[0], _INK
         )
         _draw_text(
             cmds, "F1", 8.6, copy_x, ft - 34, _safe_ascii(safe_qr_url)[:70], _ACCENT
@@ -283,7 +300,7 @@ def _render_footer_blocks(
         "F1",
         7.4,
         margin,
-        margin + 4,
+        body_bottom + 4,
         "Made with AccessFlyer (CommonsCraft Software, operated by Miles) | Zero telemetry | MIT AS-IS",
         _MUTED,
     )
@@ -324,20 +341,97 @@ def _assemble_pdf(width: float, height: float, content_bytes: bytes) -> bytes:
     return bytes(buf)
 
 
-def render_flyer_pdf_bytes(doc: dict[str, Any], safe_qr_url: str | None) -> bytes:
-    """Build a single-page PDF 1.4 byte buffer containing flyer content and optional vector QR."""
+def render_flyer_pdf_bytes(
+    doc: dict[str, Any], safe_qr_url: str | None, qr_fg_hex: str = "#000000"
+) -> bytes:
+    """Build a single-page PDF 1.4 buffer for full-sheet, half-sheet 2-up, or tear-off tab layouts."""
     width, height = PAPER_SIZES.get(
         str(doc.get("paperSize", "letter")), PAPER_SIZES["letter"]
     )
     margin = MARGIN_PTS.get(
         str(doc.get("marginPreset", "generous")), MARGIN_PTS["generous"]
     )
-    content_w = width - margin * 2
-    footer_reserve = 116.0 if safe_qr_url else 48.0
-
+    layout = str(doc.get("layoutPreset", "full-sheet"))
     cmds: list[str] = []
+
+    if layout == "half-sheet-2up":
+        mid_y = height / 2.0
+        half_margin = min(margin, 36.0)
+        half_w = width - half_margin * 2
+        render_half_region(
+            cmds,
+            doc,
+            safe_qr_url,
+            half_margin,
+            half_w,
+            height - half_margin,
+            mid_y + 12,
+            qr_fg_hex,
+            _draw_text,
+            _draw_qr,
+            _wrap_chars,
+            _safe_ascii,
+        )
+        cmds.append(
+            f"q [5 4] 0 d {_MUTED} RG 0.75 w 18 {mid_y:.2f} m {width - 18:.2f} {mid_y:.2f} l S Q"
+        )
+        _draw_text(
+            cmds,
+            "F2",
+            6.2,
+            width / 2.0 - 54,
+            mid_y + 2,
+            "CUT HERE - HALF-SHEET (2-UP)",
+            _MUTED,
+        )
+        render_half_region(
+            cmds,
+            doc,
+            safe_qr_url,
+            half_margin,
+            half_w,
+            mid_y - 12,
+            half_margin,
+            qr_fg_hex,
+            _draw_text,
+            _draw_qr,
+            _wrap_chars,
+            _safe_ascii,
+        )
+        return _assemble_pdf(width, height, "\n".join(cmds).encode("latin-1"))
+
+    content_w = width - margin * 2
+    tear_reserve = 112.0 if layout == "tear-off-tabs" else 0.0
+    body_bottom = margin + (tear_reserve + 10.0 if tear_reserve > 0 else 0.0)
+    footer_reserve = 112.0 if safe_qr_url else 42.0
+
     y = _render_header(cmds, doc, margin, content_w, height - margin)
-    y = _render_items(cmds, doc, margin, content_w, y, margin + footer_reserve + 78.0)
-    _render_footer_blocks(cmds, doc, safe_qr_url, margin, content_w, y, footer_reserve)
+    y = _render_items(
+        cmds, doc, margin, content_w, y, body_bottom + footer_reserve + 70.0
+    )
+    _render_footer_blocks(
+        cmds,
+        doc,
+        safe_qr_url,
+        margin,
+        body_bottom,
+        content_w,
+        y,
+        footer_reserve,
+        qr_fg_hex,
+    )
+    if layout == "tear-off-tabs":
+        render_tear_off_tabs(
+            cmds,
+            doc,
+            safe_qr_url,
+            margin,
+            content_w,
+            tear_reserve - 4.0,
+            _draw_text,
+            _draw_text_rot90,
+            _wrap_chars,
+            _safe_ascii,
+        )
 
     return _assemble_pdf(width, height, "\n".join(cmds).encode("latin-1"))

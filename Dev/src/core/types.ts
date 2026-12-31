@@ -1,11 +1,12 @@
 // @module: accessflyer.core.types
-// @purpose: Core domain types for AccessFlyer documents, accessibility checks, themes, and QR matrices.
+// @purpose: Core domain types for AccessFlyer documents, layouts, accessibility checks, themes, and QR matrices.
 // @depends-on: none
-// @exports: FlyerMode, PaperSize, MarginPreset, ThemeId, AccessibilityOptionKey, FlyerItem, FlyerDocument, ThemeColors, WcagCheck, QrMatrix
+// @exports: FlyerMode, PaperSize, MarginPreset, LayoutPreset, ThemeId, AccessibilityOptionKey, FlyerItem, FlyerDocument, ThemeColors, WcagCheck, QrMatrix, LAYOUT_LABELS
 
 export type FlyerMode = "event" | "menu" | "notice";
 export type PaperSize = "letter" | "a4";
 export type MarginPreset = "standard" | "generous" | "wide";
+export type LayoutPreset = "full-sheet" | "half-sheet-2up" | "tear-off-tabs";
 export type ThemeId = "warm-paper" | "ink-night" | "print-crisp";
 
 export type AccessibilityOptionKey =
@@ -40,6 +41,10 @@ export interface FlyerDocument {
   qrLabel: string;
   paperSize: PaperSize;
   marginPreset: MarginPreset;
+  layoutPreset: LayoutPreset;
+  tearOffText: string;
+  tearOffCount: number;
+  qrForeground: string;
   themeId: ThemeId;
   customAccent: string;
   heroImageDataUrl: string;
@@ -89,6 +94,12 @@ export const ACCESSIBILITY_LABELS: Record<AccessibilityOptionKey, string> = {
   bilingual: "Bilingual volunteers available",
   freeAdmission: "Free to attend",
   noIdRequired: "No ID required"
+};
+
+export const LAYOUT_LABELS: Record<LayoutPreset, string> = {
+  "full-sheet": "Full Sheet (1-up)",
+  "half-sheet-2up": "Half Sheet (2-up Cut Line)",
+  "tear-off-tabs": "Full Sheet + Tear-Off Tabs"
 };
 
 export const MARGIN_INCHES: Record<MarginPreset, number> = {

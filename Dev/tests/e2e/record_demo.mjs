@@ -1,5 +1,5 @@
 // @module: accessflyer.tests.e2e.recordDemo
-// @purpose: Records a crisp 16:9 AccessFlyer v0.1.0 demo reel showing QR codes and WCAG preflight cleanly.
+// @purpose: Records a crisp 16:9 AccessFlyer v0.2.0 demo reel showing multi-layout PDFs, tear-off tabs, and QR scan contrast guard.
 // @depends-on: playwright-core, node:child_process, node:fs, node:http, node:path
 // @exports: none
 
@@ -15,7 +15,7 @@ const DEV_ROOT = path.resolve(HERE, "../..");
 const DIST_DIR = path.join(DEV_ROOT, "dist");
 const OUT_DIR = path.join(DEV_ROOT, "docs", "tests");
 const FRAMES_DIR = path.join(OUT_DIR, "demo_frames");
-const MP4_OUT = path.join(OUT_DIR, "accessflyer_v0_1_0_demo.mp4");
+const MP4_OUT = path.join(OUT_DIR, "accessflyer_v0_2_0_demo.mp4");
 
 const MIME_MAP = {
   ".html": "text/html; charset=utf-8",
@@ -96,40 +96,41 @@ async function main() {
     // Shot 1: Top workbench overview (Tool Library template)
     await snap("01_event_top");
 
-    // Shot 2: Corner Cafe menu with pinned preview header + green theme + QR visible
+    // Shot 2: Half-sheet 2-up layout preview showing cut line & QR
+    await page.selectOption("#select-layout", "half-sheet-2up");
+    await page.waitForTimeout(200);
+    await scrollPreviewAndShowQr(page);
+    await page.waitForTimeout(200);
+    await snap("02_half_sheet_2up_qr");
+
+    // Shot 3: Tear-off tabs layout preview showing 6 perforated pull tabs & QR
     await page.selectOption("#select-sample", "corner-cafe-menu");
     await page.click("#btn-load-sample");
+    await page.selectOption("#select-layout", "tear-off-tabs");
     await page.waitForTimeout(200);
     await scrollPreviewAndShowQr(page);
     await page.waitForTimeout(200);
-    await snap("02_cafe_qr_visible");
+    await snap("03_tear_off_tabs_6up");
 
-    // Shot 3: Dark high-contrast Library Town Hall with pinned preview header + QR visible
+    // Shot 4: Dark high-contrast Library Town Hall with navy QR foreground (#1e3a8a, 7/7 PASS)
     await page.selectOption("#select-sample", "library-town-hall");
     await page.click("#btn-load-sample");
-    await page.waitForTimeout(200);
-    await scrollPreviewAndShowQr(page);
-    await page.waitForTimeout(200);
-    await snap("03_dark_townhall_qr_visible");
-
-    // Shot 4: Pantry A4 flyer with passing #111827 accent, QR + all 7 preflight PASS cards visible
-    await page.selectOption("#select-sample", "free-produce-pantry");
-    await page.click("#btn-load-sample");
+    await page.fill("#input-qr-fg", "#1e3a8a");
     await page.waitForTimeout(200);
     await page.evaluate(() => {
       document.getElementById("wcag-panel")?.scrollIntoView({ block: "end", behavior: "instant" });
     });
     await page.waitForTimeout(200);
-    await snap("04_pantry_pass_7of7_and_qr");
+    await snap("04_dark_townhall_navy_qr_pass");
 
-    // Shot 5: Pantry A4 flyer after changing accent to #e5e5e5 (dark-ink fallback link + 2 flagged CHECK cards)
-    await page.fill("#input-accent", "#e5e5e5");
+    // Shot 5: Low-contrast QR foreground (#aaaaaa) triggering scan-safety CHECK warning + safe #000000 fallback
+    await page.fill("#input-qr-fg", "#aaaaaa");
     await page.waitForTimeout(200);
     await page.evaluate(() => {
       document.getElementById("wcag-panel")?.scrollIntoView({ block: "end", behavior: "instant" });
     });
     await page.waitForTimeout(200);
-    await snap("05_pantry_low_contrast_fallback_and_qr");
+    await snap("05_low_contrast_qr_fallback");
 
     const concatList = path.join(FRAMES_DIR, "concat.txt");
     const lines = framePaths.map((fp) => `file '${fp}'\nduration 2.2`).join("\n");
