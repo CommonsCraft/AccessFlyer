@@ -35,6 +35,8 @@ export interface FlyerDocument {
   organization: string;
   mode: FlyerMode;
   dateLabel: string;
+  eventStartIso: string;
+  eventEndIso: string;
   location: string;
   costLabel: string;
   qrUrl: string;
@@ -42,6 +44,7 @@ export interface FlyerDocument {
   paperSize: PaperSize;
   marginPreset: MarginPreset;
   layoutPreset: LayoutPreset;
+  allowMultiPage: boolean;
   tearOffText: string;
   tearOffCount: number;
   qrForeground: string;

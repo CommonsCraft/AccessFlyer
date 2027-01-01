@@ -1,5 +1,5 @@
 // @module: accessflyer.tests.e2e.recordDemo
-// @purpose: Records a crisp 16:9 AccessFlyer v0.2.0 demo reel showing multi-layout PDFs, tear-off tabs, and QR scan contrast guard.
+// @purpose: Records a crisp 16:9 AccessFlyer v0.3.0 demo reel showing .ics export, multi-page overflow, clean tear-off tabs, and QR scan contrast guard.
 // @depends-on: playwright-core, node:child_process, node:fs, node:http, node:path
 // @exports: none
 
@@ -15,7 +15,7 @@ const DEV_ROOT = path.resolve(HERE, "../..");
 const DIST_DIR = path.join(DEV_ROOT, "dist");
 const OUT_DIR = path.join(DEV_ROOT, "docs", "tests");
 const FRAMES_DIR = path.join(OUT_DIR, "demo_frames");
-const MP4_OUT = path.join(OUT_DIR, "accessflyer_v0_2_0_demo.mp4");
+const MP4_OUT = path.join(OUT_DIR, "accessflyer_v0_3_0_demo.mp4");
 
 const MIME_MAP = {
   ".html": "text/html; charset=utf-8",
@@ -96,14 +96,13 @@ async function main() {
     // Shot 1: Top workbench overview (Tool Library template)
     await snap("01_event_top");
 
-    // Shot 2: Half-sheet 2-up layout preview showing cut line & QR
-    await page.selectOption("#select-layout", "half-sheet-2up");
-    await page.waitForTimeout(200);
-    await scrollPreviewAndShowQr(page);
-    await page.waitForTimeout(200);
-    await snap("02_half_sheet_2up_qr");
+    // Shot 2: Multi-page overflow enabled + Export .ics active + half-sheet preview
+    await page.check("#check-multipage");
+    await page.waitForTimeout(180);
+    await snap("02_multipage_and_ics_active");
 
-    // Shot 3: Tear-off tabs layout preview showing 6 perforated pull tabs & QR
+    // Shot 3: Tear-off tabs layout preview showing 6 non-breaking pull tabs & QR
+    await page.uncheck("#check-multipage");
     await page.selectOption("#select-sample", "corner-cafe-menu");
     await page.click("#btn-load-sample");
     await page.selectOption("#select-layout", "tear-off-tabs");

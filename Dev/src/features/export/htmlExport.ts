@@ -102,11 +102,17 @@ export function buildAccessibleHtmlFlyer(doc: FlyerDocument): string {
   const tabCount = Math.max(4, Math.min(8, Math.round(doc.tearOffCount || 6)));
   const tabLabel =
     doc.tearOffText.trim() || `${doc.title.trim() || "Flyer"} | ${doc.footerContact.trim() || ""}`;
+  const tabSegments = tabLabel
+    .split(/\s*[·|]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((seg) => `<span class="tab-seg">${escapeHtml(seg)}</span>`)
+    .join("");
   const tearOffHtml =
     doc.layoutPreset === "tear-off-tabs"
       ? `<section class="af-tearoffs" aria-label="Printable tear-off tabs" style="grid-template-columns:repeat(${tabCount},minmax(0,1fr))">${Array.from(
           { length: tabCount },
-          () => `<div class="af-tearoff-tab">${escapeHtml(tabLabel)}</div>`
+          () => `<div class="af-tearoff-tab">${tabSegments}</div>`
         ).join("")}</section>`
       : "";
   const org = doc.organization.trim()
@@ -192,7 +198,8 @@ export function buildAccessibleHtmlFlyer(doc: FlyerDocument): string {
       .af-qr-url { margin: 0; word-break: break-word; font-size: 0.9rem; }
       .af-qr-url a { color: var(--accent-text); font-weight: 600; }
       .af-tearoffs { margin-top: 1rem; padding-top: 0.65rem; border-top: 2px dashed var(--border); display: grid; gap: 0.35rem; }
-      .af-tearoff-tab { border: 1px dashed var(--border); border-top: 3px solid var(--accent); padding: 0.45rem 0.35rem; font-size: 0.78rem; text-align: center; word-break: break-word; }
+      .af-tearoff-tab { border: 1px dashed var(--border); border-top: 3px solid var(--accent); padding: 0.45rem 0.35rem; font-size: 0.78rem; text-align: center; overflow-wrap: break-word; word-break: normal; }
+      .af-tearoff-tab .tab-seg { display: block; white-space: nowrap; }
 
       .af-footer { margin-top: 1.15rem; padding-top: 0.75rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
       .af-contact { margin: 0 0 0.35rem; color: var(--ink); font-weight: 600; }

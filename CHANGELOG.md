@@ -2,6 +2,16 @@
 
 All notable changes to **AccessFlyer** are documented in this file.
 
+## [0.3.0] - 2027-01-01
+### Added
+- **Optional RFC 5545 `.ics` Calendar Export (`icsExport.ts` + `accessflyer_ics.py`):** Event flyers with start/end dates export standards-compliant `.ics` invites in the browser (`Export .ics`), Python CLI (`--out-ics`), and batch directory mode (`<slug>.ics` + manifest link).
+- **Multi-Page Print PDF Overflow:** Added `allowMultiPage` (`--multi-page` on CLI) supporting up to 40 items across continuation pages with running headers and `Page X of Y` footers (`full-sheet` and `tear-off-tabs` layouts).
+
+### Fixed
+- Updated QR scan-contrast warning copy to clarify that both preview and export fall back to `#000000`.
+- Replaced `overflow-wrap: anywhere` on tear-off pull-tabs with clean non-breaking segment spans so phone numbers and dates never split awkwardly.
+- Softened disabled button styling while preserving `>= 6.7:1` text contrast.
+
 ## [0.2.0] — 2026-12-31
 ### Added
 - **Multi-Layout Print PDF Engine (`pdfRegions.ts` + Python CLI parity):** Added `half-sheet-2up` (dashed horizontal cut line with two identical compact flyers per page) and `tear-off-tabs` (`4` / `6` / `8` perforated pull-tabs with rotated `90°` printable labels) alongside `full-sheet`.

@@ -233,6 +233,83 @@ class TestAccessFlyerCli(unittest.TestCase):
                 "AccessFlyer Batch Export",
                 (batch_out / "index.html").read_text(encoding="utf-8"),
             )
+            self.assertTrue((batch_out / "event.ics").exists())
+            self.assertIn("ICS", (batch_out / "index.html").read_text(encoding="utf-8"))
+
+    def test_ics_export_and_multipage_pdf(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            ics_out = tmp_dir / "swap.ics"
+            r_ics = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--sample",
+                    "tool-library-swap",
+                    "--out-ics",
+                    str(ics_out),
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r_ics.returncode, 0, r_ics.stderr)
+            ics_raw = ics_out.read_text(encoding="utf-8")
+            self.assertIn("BEGIN:VCALENDAR", ics_raw)
+            self.assertIn("DTSTART:20270116T100000", ics_raw)
+            self.assertIn("END:VCALENDAR", ics_raw)
+
+            r_bad_ics = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--sample",
+                    "corner-cafe-menu",
+                    "--out-ics",
+                    str(tmp_dir / "menu.ics"),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r_bad_ics.returncode, 2)
+
+            mp_doc = dict(SAMPLES["tool-library-swap"])
+            mp_doc["allowMultiPage"] = True
+            mp_doc["items"] = [
+                {
+                    "id": f"m-{i}",
+                    "heading": f"Station {i}: Neighborhood Resource Desk",
+                    "meta": f"Table {i}",
+                    "body": "Step-free workshop station with large-print handouts and seating.",
+                    "tags": ["Free", "Accessible"],
+                }
+                for i in range(1, 19)
+            ]
+            mp_json = tmp_dir / "mp.json"
+            mp_pdf = tmp_dir / "mp.pdf"
+            mp_json.write_text(json.dumps(mp_doc), encoding="utf-8")
+            r_mp = subprocess.run(
+                [
+                    sys.executable,
+                    str(CLI_PATH),
+                    "--input",
+                    str(mp_json),
+                    "--multi-page",
+                    "--out-pdf",
+                    str(mp_pdf),
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(r_mp.returncode, 0, r_mp.stderr)
+            pdf_bytes = mp_pdf.read_bytes()
+            self.assertIn(b"/Count 2", pdf_bytes)
+            self.assertIn(b"Page 1 of 2", pdf_bytes)
+            self.assertIn(b"Page 2 of 2", pdf_bytes)
 
 
 if __name__ == "__main__":

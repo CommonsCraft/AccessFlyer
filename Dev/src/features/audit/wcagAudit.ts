@@ -61,10 +61,17 @@ export function runWcagAudit(doc: FlyerDocument): WcagCheck[] {
 
   const marginInches = MARGIN_INCHES[doc.marginPreset];
   const charCount = countFlyerCharacters(doc);
-  const maxItems =
-    doc.layoutPreset === "half-sheet-2up" ? 6 : doc.layoutPreset === "tear-off-tabs" ? 8 : 12;
-  const maxChars =
-    doc.layoutPreset === "half-sheet-2up"
+  const multiPageActive = doc.allowMultiPage && doc.layoutPreset !== "half-sheet-2up";
+  const maxItems = multiPageActive
+    ? 40
+    : doc.layoutPreset === "half-sheet-2up"
+      ? 6
+      : doc.layoutPreset === "tear-off-tabs"
+        ? 8
+        : 12;
+  const maxChars = multiPageActive
+    ? 9000
+    : doc.layoutPreset === "half-sheet-2up"
       ? 1400
       : doc.layoutPreset === "tear-off-tabs"
         ? 2000
@@ -129,11 +136,11 @@ export function runWcagAudit(doc: FlyerDocument): WcagCheck[] {
     },
     {
       id: "print-layout",
-      label: "One-sheet print safety",
+      label: multiPageActive ? "Multi-page print safety" : "One-sheet print safety",
       criterion: "Print Safety",
       passed: layoutPassed,
       detail: layoutPassed
-        ? `${LAYOUT_LABELS[doc.layoutPreset]}, ${doc.paperSize === "letter" ? "US Letter" : "A4"}, ${marginInches.toFixed(2)} in margins, ${charCount}/${maxChars} chars.`
+        ? `${LAYOUT_LABELS[doc.layoutPreset]}, ${doc.paperSize === "letter" ? "US Letter" : "A4"}, ${marginInches.toFixed(2)} in margins, ${charCount}/${maxChars} chars${multiPageActive ? " (multi-page)" : ""}.`
         : `Trim to <= ${maxItems} items and <= ${maxChars} chars for ${LAYOUT_LABELS[doc.layoutPreset]} (${nonEmptyItems.length} items, ${charCount} chars).`
     },
     {
@@ -145,9 +152,9 @@ export function runWcagAudit(doc: FlyerDocument): WcagCheck[] {
         safeQr === null
           ? "Provide a valid https:// or http:// link for the accessible web flyer QR code."
           : !qrFg.valid
-            ? "QR foreground must be a 6-digit hex color like #000000 (export falls back to #000000)."
+            ? "QR foreground must be a 6-digit hex color like #000000 (preview and export fall back to #000000)."
             : qrFg.contrast < 7.0
-              ? `QR foreground contrast ${qrFg.contrast.toFixed(1)}:1 is under 7.0:1 scan min (export falls back to #000000).`
+              ? `QR foreground contrast ${qrFg.contrast.toFixed(1)}:1 is under 7.0:1 scan min (preview and export fall back to #000000).`
               : accentOnSurface >= 4.5
                 ? `Clear link label, 4-module quiet zone, and QR contrast ${qrFg.contrast.toFixed(1)}:1 on white.`
                 : "Clear link label and 4-module quiet zone; fallback URL switched to dark ink because accent is under 4.5:1."

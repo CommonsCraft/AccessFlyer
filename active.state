@@ -10,18 +10,18 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "STD",
-  "version": "0.2.0",
-  "activeMilestone": "0.2.0",
+  "version": "0.3.0",
+  "activeMilestone": "0.3.0",
   "goalMajorVersion": "1.0.0",
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
-  "stateChangedDate": "2026-12-31",
-  "lastVersionDate": "2026-12-31",
+  "stateChangedDate": "2027-01-01",
+  "lastVersionDate": "2027-01-01",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 2,
-  "completedTaskCount": 8,
+  "openTaskCount": 1,
+  "completedTaskCount": 9,
   "openReportCount": 0,
   "gates": {
     "isGate0ScopePassed": true,
@@ -29,6 +29,6 @@
     "isGate2BuildPassed": true,
     "isStage2E2EPassed": true
   },
-  "notes": "Shipped v0.2.0: half-sheet 2-up cut-line PDFs, perforated tear-off pull tabs (4/6/8), >= 7.0:1 custom QR foreground contrast guard with safe #000000 fallback, and non-recursive batch CLI directory mode.",
-  "updatedAtUtc": "2026-12-31T13:12:00.000Z"
+  "notes": "Shipped v0.3.0: optional RFC 5545 .ics calendar export (web + CLI + batch), multi-page print PDF overflow with continuation headers and Page X of Y footers, clean non-breaking tear-off tab wrapping, softer disabled controls, and updated QR fallback copy.",
+  "updatedAtUtc": "2027-01-01T13:20:00.000Z"
 }

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from accessflyer_ics import build_event_ics
 from accessflyer_pdf import render_flyer_pdf_bytes
 from accessflyer_qr import encode_qr_matrix, render_qr_svg
 from accessflyer_render import (
@@ -61,6 +62,7 @@ def run_batch_directory(
 
         html_name = f"{slug}.html"
         pdf_name = f"{slug}.pdf"
+        ics_name: str | None = None
         qr_name: str | None = None
 
         (out_dir / html_name).write_text(
@@ -69,6 +71,10 @@ def run_batch_directory(
         (out_dir / pdf_name).write_bytes(
             render_flyer_pdf_bytes(doc, safe_qr, qr_fg_hex)
         )
+        ics_text = build_event_ics(doc)
+        if ics_text:
+            ics_name = f"{slug}.ics"
+            (out_dir / ics_name).write_text(ics_text, encoding="utf-8", newline="")
         if safe_qr:
             qr_name = f"{slug}-qr.svg"
             _, matrix = encode_qr_matrix(safe_qr)
@@ -90,6 +96,7 @@ def run_batch_directory(
                 "failed": failed_ids,
                 "html": html_name,
                 "pdf": pdf_name,
+                "ics": ics_name,
                 "qrSvg": qr_name,
             }
         )
@@ -116,12 +123,13 @@ def _render_manifest_html(entries: list[dict[str, Any]]) -> str:
         qr_link = (
             f' | <a href="{esc(item["qrSvg"])}">QR SVG</a>' if item["qrSvg"] else ""
         )
+        ics_link = f' | <a href="{esc(item["ics"])}">ICS</a>' if item.get("ics") else ""
         rows.append(
             f"<tr><td><strong>{esc(item['title'])}</strong></td>"
             f"<td>{esc(item['layoutPreset'])}</td>"
             f"<td>{badge} ({item['passed']}/{item['total']})</td>"
             f'<td><a href="{esc(item["html"])}">HTML</a> | '
-            f'<a href="{esc(item["pdf"])}">PDF</a>{qr_link}</td></tr>'
+            f'<a href="{esc(item["pdf"])}">PDF</a>{ics_link}{qr_link}</td></tr>'
         )
     return (
         '<!doctype html><html lang="en"><head><meta charset="UTF-8" />'

@@ -1,5 +1,5 @@
 // @module: accessflyer.tests.e2e.browserQa
-// @purpose: Visible Chrome Stage 2 E2E QA against built AccessFlyer v0.2.0 bundle on 127.0.0.1.
+// @purpose: Visible Chrome Stage 2 E2E QA against built AccessFlyer v0.3.0 bundle on 127.0.0.1.
 // @depends-on: playwright-core, node:fs, node:http, node:path
 // @exports: none
 
@@ -217,6 +217,27 @@ async function main() {
 
     await page.selectOption("#select-sample", "tool-library-swap");
     await page.click("#btn-load-sample");
+    await page.waitForTimeout(80);
+    const [icsDl] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#btn-export-ics")
+    ]);
+    const icsPath = path.join(ARTIFACT_DIR, "exported_event.ics");
+    await icsDl.saveAs(icsPath);
+    const icsBody = fs.readFileSync(icsPath, "utf8");
+    if (!icsBody.includes("BEGIN:VCALENDAR") || !icsBody.includes("DTSTART:20270116T100000")) {
+      throw new Error("Invalid .ics export.");
+    }
+
+    await page.check("#check-multipage");
+    await page.waitForTimeout(60);
+    if (!(await page.textContent("#wcag-panel"))?.includes("Multi-page print safety")) {
+      throw new Error("Multi-page checkbox did not update print safety preflight label.");
+    }
+    await page.uncheck("#check-multipage");
+
+    await page.selectOption("#select-sample", "tool-library-swap");
+    await page.click("#btn-load-sample");
     await page.waitForTimeout(120);
     const shotPath = path.join(ARTIFACT_DIR, "accessflyer_qa.png");
     await page.screenshot({ path: shotPath, fullPage: true });
@@ -250,7 +271,7 @@ async function main() {
     console.log(
       JSON.stringify({
         ok: true,
-        version: "0.2.0",
+        version: "0.3.0",
         wcagCount,
         pwaStatus,
         pdfBytes: pdfBuf.length,

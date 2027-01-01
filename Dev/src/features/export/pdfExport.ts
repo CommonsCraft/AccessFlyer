@@ -203,7 +203,6 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
 
   const safeQr = sanitizeHttpUrl(doc.qrUrl);
   const footerReserve = safeQr ? 112 : 42;
-  const itemsFloor = bodyBottom + footerReserve + 70;
 
   const sectionLabel = doc.mode === "menu" ? "MENU ITEMS" : "SCHEDULE & DETAILS";
   page.drawText(sectionLabel, { x: margin, y, size: 9, font: fontBold, color: printAccent });
@@ -218,9 +217,51 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
   const validItems = doc.items.filter(
     (item) => item.heading.trim().length > 0 || item.body.trim().length > 0
   );
+  const allowMultiPage = doc.allowMultiPage;
+  let activePage = page;
+  const startContinuationPage = (): number => {
+    activePage = pdf.addPage([paper.width, paper.height]);
+    let ny = paper.height - margin;
+    activePage.drawRectangle({
+      x: margin,
+      y: ny - 4,
+      width: contentW,
+      height: 4,
+      color: printAccent
+    });
+    ny -= 16;
+    const contTitle = wrapText(
+      `${doc.title || "Untitled Flyer"} (continued)`,
+      fontBold,
+      11,
+      contentW
+    )[0];
+    activePage.drawText(contTitle ?? "Continued", {
+      x: margin,
+      y: ny,
+      size: 11,
+      font: fontBold,
+      color: ink
+    });
+    ny -= 14;
+    activePage.drawLine({
+      start: { x: margin, y: ny + 4 },
+      end: { x: margin + contentW, y: ny + 4 },
+      thickness: 0.6,
+      color: borderCol
+    });
+    return ny - 10;
+  };
+
+  const singlePageFloor = bodyBottom + footerReserve + 70;
+  const multiPageFloor = margin + 28;
   for (const item of validItems) {
-    if (y < itemsFloor + 26) {
-      break;
+    const floorHere = allowMultiPage ? multiPageFloor : singlePageFloor;
+    if (y < floorHere + 42) {
+      if (!allowMultiPage) {
+        break;
+      }
+      y = startContinuationPage();
     }
     const metaStr = toWinAnsiSafe(item.meta.trim());
     const metaW = metaStr ? fontBold.widthOfTextAtSize(metaStr, 10) + 12 : 0;
@@ -232,11 +273,11 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
     ).slice(0, 2);
 
     for (const line of headLines) {
-      page.drawText(line, { x: margin, y, size: 10.5, font: fontBold, color: ink });
+      activePage.drawText(line, { x: margin, y, size: 10.5, font: fontBold, color: ink });
       y -= 13;
     }
     if (metaStr) {
-      page.drawText(metaStr, {
+      activePage.drawText(metaStr, {
         x: margin + contentW - fontBold.widthOfTextAtSize(metaStr, 10),
         y: y + headLines.length * 13,
         size: 10,
@@ -245,15 +286,19 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
       });
     }
     for (const line of wrapText(item.body, fontRegular, 9.2, contentW).slice(0, 2)) {
-      page.drawText(line, { x: margin, y, size: 9.2, font: fontRegular, color: muted });
+      activePage.drawText(line, { x: margin, y, size: 9.2, font: fontRegular, color: muted });
       y -= 12;
     }
     if (item.tags.length > 0) {
       const tagsLine = toWinAnsiSafe(item.tags.join("  |  "));
-      page.drawText(tagsLine, { x: margin, y, size: 8, font: fontBold, color: printAccent });
+      activePage.drawText(tagsLine, { x: margin, y, size: 8, font: fontBold, color: printAccent });
       y -= 11;
     }
     y -= 7;
+  }
+
+  if (allowMultiPage && y < bodyBottom + footerReserve + 64) {
+    y = startContinuationPage();
   }
 
   const accessSummaryParts = doc.accessOptions.map((key) => ACCESSIBILITY_LABELS[key]);
@@ -264,7 +309,7 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
       .join(" -- ");
     const accessLines = wrapText(joined, fontRegular, 8.8, contentW - 20).slice(0, 3);
     const boxH = Math.max(38, accessLines.length * 11.5 + 20);
-    page.drawRectangle({
+    activePage.drawRectangle({
       x: margin,
       y: accessYTop - boxH,
       width: contentW,
@@ -273,7 +318,7 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
       borderColor: borderCol,
       borderWidth: 0.75
     });
-    page.drawText("ACCESSIBILITY & VISITOR NOTES", {
+    activePage.drawText("ACCESSIBILITY & VISITOR NOTES", {
       x: margin + 10,
       y: accessYTop - 13,
       size: 8.2,
@@ -282,7 +327,13 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
     });
     let ay = accessYTop - 25;
     for (const line of accessLines) {
-      page.drawText(line, { x: margin + 10, y: ay, size: 8.8, font: fontRegular, color: ink });
+      activePage.drawText(line, {
+        x: margin + 10,
+        y: ay,
+        size: 8.8,
+        font: fontRegular,
+        color: ink
+      });
       ay -= 11.5;
     }
   }
@@ -290,7 +341,7 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
   const footerTopY = bodyBottom + footerReserve - 12;
   if (safeQr) {
     const qrBox = 74;
-    drawQrVector(page, safeQr, margin, footerTopY - qrBox, qrBox, qrFgHex);
+    drawQrVector(activePage, safeQr, margin, footerTopY - qrBox, qrBox, qrFgHex);
     const copyX = margin + qrBox + 14;
     const copyW = contentW - qrBox - 14;
     const qrLines = wrapText(
@@ -302,12 +353,12 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
 
     let qy = footerTopY - 18;
     for (const line of qrLines) {
-      page.drawText(line, { x: copyX, y: qy, size: 10, font: fontBold, color: ink });
+      activePage.drawText(line, { x: copyX, y: qy, size: 10, font: fontBold, color: ink });
       qy -= 13;
     }
     const urlLines = wrapText(safeQr, fontRegular, 8.8, copyW).slice(0, 2);
     for (const line of urlLines) {
-      page.drawText(line, {
+      activePage.drawText(line, {
         x: copyX,
         y: qy - 2,
         size: 8.8,
@@ -318,7 +369,7 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
     }
     if (doc.footerContact.trim()) {
       const contactLine = wrapText(doc.footerContact, fontRegular, 8.4, copyW)[0] ?? "";
-      page.drawText(contactLine, {
+      activePage.drawText(contactLine, {
         x: copyX,
         y: footerTopY - qrBox + 8,
         size: 8.4,
@@ -327,7 +378,7 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
       });
     }
   } else if (doc.footerContact.trim()) {
-    page.drawText(toWinAnsiSafe(doc.footerContact), {
+    activePage.drawText(toWinAnsiSafe(doc.footerContact), {
       x: margin,
       y: bodyBottom + 22,
       size: 8.8,
@@ -336,14 +387,14 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
     });
   }
 
-  page.drawText(
+  activePage.drawText(
     "Made with AccessFlyer (CommonsCraft Software, operated by Miles) | Zero telemetry | MIT AS-IS",
     { x: margin, y: bodyBottom + 4, size: 7.4, font: fontRegular, color: muted }
   );
 
   if (doc.layoutPreset === "tear-off-tabs") {
     renderTearOffStrip(
-      page,
+      activePage,
       doc,
       margin,
       contentW,
@@ -352,6 +403,21 @@ export async function buildPrintPdfFlyer(doc: FlyerDocument): Promise<Uint8Array
       fontBold,
       printAccent
     );
+  }
+
+  const allPages = pdf.getPages();
+  if (allPages.length > 1) {
+    allPages.forEach((p, idx) => {
+      const label = `Page ${idx + 1} of ${allPages.length}`;
+      const lw = fontRegular.widthOfTextAtSize(label, 7.6);
+      p.drawText(label, {
+        x: paper.width - margin - lw,
+        y: Math.max(14, margin - 14),
+        size: 7.6,
+        font: fontRegular,
+        color: muted
+      });
+    });
   }
 
   return pdf.save();

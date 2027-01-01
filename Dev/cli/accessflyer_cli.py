@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from accessflyer_batch import run_batch_directory
+from accessflyer_ics import build_event_ics
 from accessflyer_pdf import render_flyer_pdf_bytes
 from accessflyer_qr import encode_qr_matrix, render_qr_svg
 from accessflyer_render import (
@@ -24,7 +25,7 @@ from accessflyer_render import (
     sanitize_http_url,
 )
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 LAYOUT_CHOICES = ("full-sheet", "half-sheet-2up", "tear-off-tabs")
 
 
@@ -39,8 +40,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--batch-dir", type=str, help="Directory of *.json flyers.")
     parser.add_argument("--out-dir", type=str, help="Destination dir for --batch-dir.")
     parser.add_argument("--layout", choices=LAYOUT_CHOICES, help="Override layout.")
+    parser.add_argument(
+        "--multi-page", action="store_true", help="Enable multi-page PDF overflow."
+    )
     parser.add_argument("--out-html", type=str, help="Write standalone HTML flyer.")
     parser.add_argument("--out-pdf", type=str, help="Write vector print PDF flyer.")
+    parser.add_argument(
+        "--out-ics", type=str, help="Write RFC 5545 .ics calendar invite."
+    )
     parser.add_argument("--out-qr-svg", type=str, help="Write standalone QR SVG.")
     parser.add_argument("--audit", action="store_true", help="Print audit JSON.")
     parser.add_argument("--strict", action="store_true", help="Exit 1 on audit fail.")
@@ -89,6 +96,18 @@ def _export_single(args: argparse.Namespace, doc: dict[str, Any]) -> int:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_bytes(render_flyer_pdf_bytes(doc, safe_qr, qr_fg_hex))
 
+    if args.out_ics:
+        ics = build_event_ics(doc)
+        if not ics:
+            print(
+                "error: missing valid eventStartIso / eventEndIso for .ics export.",
+                file=sys.stderr,
+            )
+            return 2
+        out_path = Path(args.out_ics)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(ics, encoding="utf-8", newline="")
+
     if args.out_qr_svg:
         if not safe_qr:
             print("error: missing valid http/https qrUrl.", file=sys.stderr)
@@ -136,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.layout:
         doc["layoutPreset"] = args.layout
+    if args.multi_page:
+        doc["allowMultiPage"] = True
     return _export_single(args, doc)
 
 

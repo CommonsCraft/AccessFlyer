@@ -165,9 +165,16 @@ def run_wcag_audit(doc: dict[str, Any]) -> list[dict[str, Any]]:
 
     margin = _MARGIN_IN.get(str(doc.get("marginPreset", "generous")), 0.75)
     layout = str(doc.get("layoutPreset", "full-sheet"))
+    multipage = bool(doc.get("allowMultiPage", False)) and layout != "half-sheet-2up"
     tab_count = int(doc.get("tearOffCount", 6) or 6)
     max_items = (
-        6 if layout == "half-sheet-2up" else 8 if layout == "tear-off-tabs" else 12
+        40
+        if multipage
+        else 6
+        if layout == "half-sheet-2up"
+        else 8
+        if layout == "tear-off-tabs"
+        else 12
     )
     tabs_ok = (layout != "tear-off-tabs") or (4 <= tab_count <= 8)
     safe_qr = sanitize_http_url(str(doc.get("qrUrl", "")))
@@ -209,9 +216,13 @@ def render_flyer_html(doc: dict[str, Any]) -> str:
     )
     tear_html = ""
     if layout == "tear-off-tabs":
+        segs = "".join(
+            f'<span class="tab-seg">{esc(seg.strip())}</span>'
+            for seg in re.split(r"\s*[·|]\s*", tab_label)
+            if seg.strip()
+        )
         tabs = "".join(
-            f'<div class="af-tearoff-tab">{esc(tab_label)}</div>'
-            for _ in range(tab_count)
+            f'<div class="af-tearoff-tab">{segs}</div>' for _ in range(tab_count)
         )
         tear_html = (
             f'<section class="af-tearoffs" aria-label="Printable tear-off tabs" '
@@ -268,7 +279,8 @@ def render_flyer_html(doc: dict[str, Any]) -> str:
         f"border-top:8px solid {theme['accent']};padding:1.25rem;}}"
         f".af-tag{{display:inline-block;margin-right:.35rem;background:{theme['badgeBg']};color:{theme['badgeInk']};padding:.1rem .45rem;border-radius:999px}}"
         f".af-tearoffs{{margin-top:1rem;padding-top:.65rem;border-top:2px dashed {theme['border']};display:grid;gap:.35rem;}}"
-        f".af-tearoff-tab{{border:1px dashed {theme['border']};border-top:3px solid {theme['accent']};padding:.4rem .3rem;font-size:.78rem;text-align:center;}}"
+        f".af-tearoff-tab{{border:1px dashed {theme['border']};border-top:3px solid {theme['accent']};padding:.4rem .3rem;font-size:.78rem;text-align:center;overflow-wrap:break-word;word-break:normal;}}"
+        f".af-tearoff-tab .tab-seg{{display:block;white-space:nowrap;}}"
         f"@page{{size:{paper_css};margin:{margin_in}in;}}"
         f"@media (forced-colors:active){{.af-sheet,.af-item,.af-qr-box{{border:1px solid CanvasText;}}}}"
         f"@media (prefers-reduced-motion:reduce){{*{{transition-duration:0.01ms !important;}}}}"

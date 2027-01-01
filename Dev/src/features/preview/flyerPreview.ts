@@ -101,6 +101,12 @@ export function renderFlyerPreview(doc: FlyerDocument): string {
   const tabCount = Math.max(4, Math.min(8, Math.round(doc.tearOffCount || 6)));
   const tabLabel =
     doc.tearOffText.trim() || `${doc.title.trim() || "Flyer"} | ${doc.footerContact.trim() || ""}`;
+  const tabSegments = tabLabel
+    .split(/\s*[·|]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((seg) => `<span class="tab-seg">${escapeHtml(seg)}</span>`)
+    .join("");
   const layoutExtraHtml =
     doc.layoutPreset === "half-sheet-2up"
       ? `<div class="pv-cut-banner">Cut Line: PDF exports 2 identical half-sheet flyers per page</div>`
@@ -108,12 +114,12 @@ export function renderFlyerPreview(doc: FlyerDocument): string {
         ? `<div class="pv-tearoff-strip" aria-label="Tear-off pull tabs preview" style="grid-template-columns:repeat(${tabCount},minmax(0,1fr))">${Array.from(
             { length: tabCount },
             (_, idx) =>
-              `<div class="pv-tearoff-tab"><span>Tab ${idx + 1}</span><strong>${escapeHtml(tabLabel)}</strong></div>`
+              `<div class="pv-tearoff-tab"><span class="tab-num">Tab ${idx + 1}</span><strong>${tabSegments}</strong></div>`
           ).join("")}</div>`
         : "";
 
   return [
-    `<p class="preview-meta">${layoutLabel} · ${paperLabel} · ${marginLabel}</p>`,
+    `<p class="preview-meta">${layoutLabel} - ${paperLabel} - ${marginLabel}${doc.allowMultiPage && doc.layoutPreset !== "half-sheet-2up" ? " - Multi-page" : ""}</p>`,
     `<div class="pv-sheet" style="${styleVars}">`,
     doc.organization.trim() ? `<p class="pv-eyebrow">${escapeHtml(doc.organization)}</p>` : "",
     `<h3 class="pv-title">${escapeHtml(doc.title || "Untitled Flyer")}</h3>`,

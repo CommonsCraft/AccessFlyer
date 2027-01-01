@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 import { cloneSample } from "../src/core/samples";
 import { parseFlyerJson, serializeFlyerJson } from "../src/core/storage";
 import { buildAccessibleHtmlFlyer } from "../src/features/export/htmlExport";
+import { buildEventIcs, foldIcsLine } from "../src/features/export/icsExport";
 import { buildPrintPdfFlyer } from "../src/features/export/pdfExport";
+import { runWcagAudit } from "../src/features/audit/wcagAudit";
 import { buildQrMatrix, renderQrSvg } from "../src/features/qr/qrEncoder";
 
 describe("QR matrix and SVG rendering", () => {
@@ -105,5 +107,48 @@ describe("Accessible HTML and Print PDF exports", () => {
     const tearHtml = buildAccessibleHtmlFlyer(tear);
     expect(tearHtml).toContain('data-layout="tear-off-tabs"');
     expect(tearHtml).toContain("af-tearoff-tab");
+    expect(tearHtml).toContain('class="tab-seg"');
+  });
+
+  it("generates RFC 5545 .ics calendar invites with escaping and CRLF folding", () => {
+    const doc = cloneSample("tool-library-swap");
+    doc.title = "Swap, Mending; Workshop";
+    const ics = buildEventIcs(doc);
+    expect(ics).not.toBeNull();
+    expect(ics).toContain("BEGIN:VCALENDAR\r\n");
+    expect(ics).toContain("SUMMARY:Swap\\, Mending\\; Workshop");
+    expect(ics).toContain("DTSTART:20270116T100000");
+    expect(ics).toContain("DTEND:20270116T140000");
+    expect(ics).toContain("END:VCALENDAR\r\n");
+
+    const folded = foldIcsLine("DESCRIPTION:" + "A".repeat(120));
+    expect(folded.split("\r\n").every((part) => part.length <= 75)).toBe(true);
+
+    const noDate = cloneSample("corner-cafe-menu");
+    expect(buildEventIcs(noDate)).toBeNull();
+
+    const badRange = cloneSample("tool-library-swap");
+    badRange.eventEndIso = "2027-01-16T09:00";
+    expect(buildEventIcs(badRange)).toBeNull();
+  });
+
+  it("paginates multi-page PDFs cleanly and reports updated QR fallback wording", async () => {
+    const doc = cloneSample("tool-library-swap");
+    doc.allowMultiPage = true;
+    doc.items = Array.from({ length: 18 }, (_, i) => ({
+      id: `mp-${i + 1}`,
+      heading: `Session ${i + 1}: Community Station`,
+      meta: `Room ${i + 1}`,
+      body: "Hands-on accessible neighborhood repair and resource clinic with step-free seating.",
+      tags: ["Free", "Accessible"]
+    }));
+    const bytes = await buildPrintPdfFlyer(doc);
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount()).toBeGreaterThanOrEqual(2);
+
+    const checks = runWcagAudit({ ...doc, qrForeground: "#aaaaaa" });
+    const qrCheck = checks.find((c) => c.id === "qr-readiness");
+    expect(qrCheck?.passed).toBe(false);
+    expect(qrCheck?.detail).toContain("preview and export fall back to #000000");
   });
 });

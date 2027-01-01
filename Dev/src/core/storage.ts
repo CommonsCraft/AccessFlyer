@@ -72,6 +72,8 @@ export function normalizeFlyerDocument(raw: unknown): FlyerDocument {
     organization: asStr(obj["organization"]),
     mode: VALID_MODES.has(modeRaw) ? modeRaw : "event",
     dateLabel: asStr(obj["dateLabel"]),
+    eventStartIso: asStr(obj["eventStartIso"]),
+    eventEndIso: asStr(obj["eventEndIso"]),
     location: asStr(obj["location"]),
     costLabel: asStr(obj["costLabel"]),
     qrUrl: asStr(obj["qrUrl"]),
@@ -79,6 +81,7 @@ export function normalizeFlyerDocument(raw: unknown): FlyerDocument {
     paperSize: VALID_PAPERS.has(paperRaw) ? paperRaw : "letter",
     marginPreset: VALID_MARGINS.has(marginRaw) ? marginRaw : "generous",
     layoutPreset: VALID_LAYOUTS.has(layoutRaw) ? layoutRaw : "full-sheet",
+    allowMultiPage: Boolean(obj["allowMultiPage"]),
     tearOffText: asStr(obj["tearOffText"]),
     tearOffCount,
     qrForeground: asStr(obj["qrForeground"], "#000000"),
@@ -91,7 +94,7 @@ export function normalizeFlyerDocument(raw: unknown): FlyerDocument {
     ),
     accessNoteCustom: asStr(obj["accessNoteCustom"]),
     footerContact: asStr(obj["footerContact"]),
-    items: itemsRaw.slice(0, 20).map((item, idx) => normalizeItem(item, idx))
+    items: itemsRaw.slice(0, 40).map((item, idx) => normalizeItem(item, idx))
   };
 }
 

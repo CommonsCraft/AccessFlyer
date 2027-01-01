@@ -17,10 +17,17 @@ import type {
   ThemeId
 } from "../../core/types";
 import { runWcagAudit } from "../audit/wcagAudit";
+import { isValidEventDateRange } from "../export/icsExport";
 import { renderFlyerPreview } from "../preview/flyerPreview";
 import { createDebouncedAnnouncer } from "./announcer";
 import { bindItemEditorEvents, renderItemEditorCards } from "./blockEditor";
-import { exportHtmlFile, exportJsonFile, exportPdfFile, exportQrSvgFile } from "./exportActions";
+import {
+  exportHtmlFile,
+  exportIcsFile,
+  exportJsonFile,
+  exportPdfFile,
+  exportQrSvgFile
+} from "./exportActions";
 import { buildAppShellHtml } from "./shellTemplate";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -51,6 +58,8 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
   const inputAccentPicker = byId<HTMLInputElement>("input-accent-picker");
   const inputQrFg = byId<HTMLInputElement>("input-qr-fg");
   const inputQrFgPicker = byId<HTMLInputElement>("input-qr-fg-picker");
+  const checkMultiPage = byId<HTMLInputElement>("check-multipage");
+  const btnExportIcs = byId<HTMLButtonElement>("btn-export-ics");
   const tearOffControls = byId<HTMLFieldSetElement>("tearoff-controls");
   const selectTearOffCount = byId<HTMLSelectElement>("select-tearoff-count");
   const inputTearOffText = byId<HTMLInputElement>("input-tearoff-text");
@@ -59,6 +68,8 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
   const inputSubtitle = byId<HTMLInputElement>("input-subtitle");
   const inputOrg = byId<HTMLInputElement>("input-org");
   const inputDate = byId<HTMLInputElement>("input-date");
+  const inputEventStart = byId<HTMLInputElement>("input-event-start");
+  const inputEventEnd = byId<HTMLInputElement>("input-event-end");
   const inputLocation = byId<HTMLInputElement>("input-location");
   const inputCost = byId<HTMLInputElement>("input-cost");
   const inputContact = byId<HTMLInputElement>("input-contact");
@@ -82,6 +93,7 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
       : THEME_PRESETS[doc.themeId].accent;
     inputQrFg.value = doc.qrForeground;
     inputQrFgPicker.value = isValidHexColor(doc.qrForeground) ? doc.qrForeground : "#000000";
+    checkMultiPage.checked = doc.allowMultiPage;
     tearOffControls.hidden = doc.layoutPreset !== "tear-off-tabs";
     selectTearOffCount.value = String(doc.tearOffCount);
     inputTearOffText.value = doc.tearOffText;
@@ -89,6 +101,9 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
     inputSubtitle.value = doc.subtitle;
     inputOrg.value = doc.organization;
     inputDate.value = doc.dateLabel;
+    inputEventStart.value = doc.eventStartIso;
+    inputEventEnd.value = doc.eventEndIso;
+    btnExportIcs.disabled = !isValidEventDateRange(doc.eventStartIso, doc.eventEndIso);
     inputLocation.value = doc.location;
     inputCost.value = doc.costLabel;
     inputContact.value = doc.footerContact;
@@ -192,6 +207,26 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
     inputQrFg.value = doc.qrForeground;
     commitChange("Updated QR foreground color and scan contrast check.");
   });
+
+  checkMultiPage.addEventListener("change", () => {
+    doc.allowMultiPage = checkMultiPage.checked;
+    commitChange(
+      doc.allowMultiPage
+        ? "Enabled multi-page PDF overflow."
+        : "Switched back to single-sheet PDF.",
+      false,
+      true
+    );
+  });
+
+  const syncEventDates = (): void => {
+    doc.eventStartIso = inputEventStart.value.trim();
+    doc.eventEndIso = inputEventEnd.value.trim();
+    btnExportIcs.disabled = !isValidEventDateRange(doc.eventStartIso, doc.eventEndIso);
+    commitChange("Updated calendar .ics date range.");
+  };
+  inputEventStart.addEventListener("input", syncEventDates);
+  inputEventEnd.addEventListener("input", syncEventDates);
 
   selectTheme.addEventListener("change", () => {
     const themeId = selectTheme.value as ThemeId;
@@ -330,6 +365,14 @@ export function mountAccessFlyerApp(root: HTMLElement): void {
     void exportPdfFile(doc)
       .then((name) => announcer.announceImmediate(`Exported print-ready QR PDF: ${name}.`))
       .catch((err) => announcer.announceImmediate(`PDF export failed: ${String(err)}`));
+  });
+  btnExportIcs.addEventListener("click", () => {
+    const name = exportIcsFile(doc);
+    announcer.announceImmediate(
+      name
+        ? `Exported calendar invite: ${name}.`
+        : "Set valid start and end event dates before exporting .ics."
+    );
   });
   byId<HTMLButtonElement>("btn-export-qr").addEventListener("click", () => {
     const name = exportQrSvgFile(doc);

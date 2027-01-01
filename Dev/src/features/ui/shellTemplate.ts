@@ -39,6 +39,7 @@ export function buildAppShellHtml(): string {
     <div class="header-actions">
       <button id="btn-export-html" class="btn btn-primary" type="button">Export HTML</button>
       <button id="btn-export-pdf" class="btn btn-primary" type="button">Export PDF</button>
+      <button id="btn-export-ics" class="btn" type="button">Export .ics</button>
       <button id="btn-export-qr" class="btn" type="button">Export QR SVG</button>
       <button id="btn-export-json" class="btn" type="button">Save JSON</button>
       <button id="btn-import-json" class="btn" type="button">Open JSON</button>
@@ -100,6 +101,7 @@ export function buildAppShellHtml(): string {
           <input id="input-qr-fg-picker" class="color-swatch" type="color" aria-label="Pick QR foreground color" />
         </div>
       </label>
+      <label class="check-chip field-span-2 mt-sm"><input id="check-multipage" type="checkbox" /><span>Allow multi-page PDF overflow (up to 40 items, full-sheet and tear-off layouts)</span></label>
     </div>
     <fieldset id="tearoff-controls" class="group-box mt-sm" hidden>
       <legend>Tear-off pull-tab options</legend>
@@ -134,6 +136,12 @@ export function buildAppShellHtml(): string {
         </label>
         <label class="field-label" for="input-date">Date, time &amp; timezone
           <input id="input-date" type="text" />
+        </label>
+        <label class="field-label" for="input-event-start">Calendar start (.ics optional)
+          <input id="input-event-start" type="datetime-local" />
+        </label>
+        <label class="field-label" for="input-event-end">Calendar end (.ics optional)
+          <input id="input-event-end" type="datetime-local" />
         </label>
         <label class="field-label field-span-2" for="input-location">Location / room / entrance
           <input id="input-location" type="text" />
